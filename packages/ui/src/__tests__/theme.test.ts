@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest';
+import { baseTheme } from '../theme/base-theme';
+import { availableTenants, getTenantTheme } from '../theme/tenant-themes';
+
+describe('theme', () => {
+  it('builds the base theme from design tokens', () => {
+    expect(baseTheme.token('colors.white')).toBeDefined();
+  });
+
+  it('falls back to the base theme when the tenant is unknown or missing', () => {
+    expect(getTenantTheme('unknown')).toBe(baseTheme);
+    expect(getTenantTheme(null)).toBe(baseTheme);
+    expect(getTenantTheme()).toBe(baseTheme);
+  });
+
+  it('has no tenants registered (single brand)', () => {
+    expect(availableTenants).toEqual([]);
+  });
+});

@@ -1,0 +1,73 @@
+name: Infra DEV
+
+on:
+  pull_request:
+    paths: ['infra/**', 'pnpm-lock.yaml', '.github/workflows/infra-dev.yml']
+  push:
+    branches: [main]
+    paths: ['infra/**', 'pnpm-lock.yaml', '.github/workflows/infra-dev.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: infra-dev-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  STACKS: ChocalaWeb*-dev
+
+jobs:
+  diff:
+    name: CDK diff (dev)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: development
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Configure AWS credentials (DEV)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: cdk diff
+        working-directory: infra
+        run: |
+          pnpm exec cdk diff "$STACKS" 2>&1 | tee diff.txt
+          {
+            echo "### CDK diff: $STACKS"
+            echo '```'
+            cat diff.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: CDK deploy (dev)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: development
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      - name: Configure AWS credentials (DEV)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: cdk deploy
+        working-directory: infra
+        run: pnpm exec cdk deploy "$STACKS" --require-approval never

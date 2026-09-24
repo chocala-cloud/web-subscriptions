@@ -1,0 +1,88 @@
+export type EnvironmentName = 'dev' | 'prod';
+
+export interface WebEnvironmentConfig {
+  name: string;
+  envName: EnvironmentName;
+  account: string;
+  region: string;
+
+  repository: string;
+  githubTokenSecretName: string;
+
+  amplify: {
+    // PROD tracks `deploy-prod`: an Amplify RELEASE job always builds the latest commit of its branch
+    branch: string;
+    autoBuild: boolean;
+    stage: 'DEVELOPMENT' | 'PRODUCTION';
+  };
+
+  domain: {
+    // Off until platform-infra has created the hosted zone in this account
+    enabled: boolean;
+    zoneName: string;
+    subscriptionsPrefix: string;
+    redirectWww: boolean;
+  };
+
+  webApi: {
+    // Off until the bff-subscriptions repo publishes its URL
+    enabled: boolean;
+    urlParameter: string;
+  };
+
+  waf: {
+    // Off until platform-infra publishes the web ACL (stored in us-east-1)
+    enabled: boolean;
+    webAclArnParameter: string;
+  };
+
+  cookiePrefix: string;
+}
+
+const APP_NAME = 'chocala-web';
+const REPOSITORY = 'https://github.com/avila-labs-dev/web-subscriptions';
+const GITHUB_TOKEN_SECRET = 'avila-labs/github/amplify-access-token';
+
+export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
+  dev: {
+    name: APP_NAME,
+    envName: 'dev',
+    account: '068889454979',
+    region: 'eu-west-1',
+    repository: REPOSITORY,
+    githubTokenSecretName: GITHUB_TOKEN_SECRET,
+    amplify: { branch: 'main', autoBuild: true, stage: 'DEVELOPMENT' },
+    domain: {
+      enabled: false,
+      zoneName: 'dev.chocala.cloud',
+      subscriptionsPrefix: 'app',
+      redirectWww: false,
+    },
+    webApi: { enabled: false, urlParameter: '/avila-labs/dev/bff-subscriptions/api-url' },
+    waf: { enabled: false, webAclArnParameter: '/avila-labs/dev/waf/amplify-web-acl-arn' },
+    cookiePrefix: 'avl-',
+  },
+  prod: {
+    name: APP_NAME,
+    envName: 'prod',
+    account: '792289066708',
+    region: 'eu-west-1',
+    repository: REPOSITORY,
+    githubTokenSecretName: GITHUB_TOKEN_SECRET,
+    amplify: { branch: 'deploy-prod', autoBuild: false, stage: 'PRODUCTION' },
+    domain: {
+      enabled: false,
+      zoneName: 'chocala.cloud',
+      subscriptionsPrefix: 'app',
+      redirectWww: true,
+    },
+    webApi: { enabled: false, urlParameter: '/avila-labs/prod/bff-subscriptions/api-url' },
+    waf: { enabled: false, webAclArnParameter: '/avila-labs/prod/waf/amplify-web-acl-arn' },
+    cookiePrefix: 'avl-',
+  },
+};
+
+export const outputParameters = (env: EnvironmentName) => ({
+  amplifyAppId: (app: string) => `/avila-labs/${env}/web/${app}/amplify-app-id`,
+  url: (app: string) => `/avila-labs/${env}/web/${app}/url`,
+});

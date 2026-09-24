@@ -1,0 +1,124 @@
+{
+  "$schema": "https://schemas.tokens.studio/0.0.1/token-schema.json",
+  "$description": "Semantic tokens for dark mode - from Chakra UI Figma Kit node 31-1290",
+  "dark": {
+    "colors": {
+      "text": {
+        "fg": { "value": "#f8fafc", "type": "color" },
+        "fg_muted": { "value": "#94a3b8", "type": "color" },
+        "fg_subtle": { "value": "#64748b", "type": "color" },
+        "fg_inverted": { "value": "#000000", "type": "color" },
+        "fg_error": { "value": "#f87171", "type": "color" },
+        "fg_warning": { "value": "#fde047", "type": "color" },
+        "fg_success": { "value": "#86efac", "type": "color" },
+        "fg_info": { "value": "#a3cfff", "type": "color" }
+      },
+      "bg": {
+        "default": { "value": "#000000", "type": "color" },
+        "subtle": { "value": "#020617", "type": "color" },
+        "muted": { "value": "#0f172a", "type": "color" },
+        "emphasized": { "value": "#1e293b", "type": "color" },
+        "inverted": { "value": "#ffffff", "type": "color" },
+        "panel": { "value": "#020617", "type": "color" },
+        "error": { "value": "#1f0808", "type": "color" },
+        "warning": { "value": "#220a04", "type": "color" },
+        "success": { "value": "#03190c", "type": "color" },
+        "info": { "value": "#0c142e", "type": "color" }
+      },
+      "border": {
+        "default": { "value": "#1e293b", "type": "color" },
+        "subtle": { "value": "#020617", "type": "color" },
+        "muted": { "value": "#0f172a", "type": "color" },
+        "emphasized": { "value": "#334155", "type": "color" },
+        "inverted": { "value": "#e2e8f0", "type": "color" },
+        "error": { "value": "#f87171", "type": "color" },
+        "warning": { "value": "#fb923c", "type": "color" },
+        "success": { "value": "#4ade80", "type": "color" },
+        "info": { "value": "#60a5fa", "type": "color" }
+      },
+      "gray": {
+        "contrast": { "value": "#000000", "type": "color" },
+        "fg": { "value": "#e2e8f0", "type": "color" },
+        "subtle": { "value": "#0f172a", "type": "color" },
+        "muted": { "value": "#1e293b", "type": "color" },
+        "emphasized": { "value": "#334155", "type": "color" },
+        "solid": { "value": "#ffffff", "type": "color" },
+        "focusRing": { "value": "#94a3b8", "type": "color" }
+      },
+      "red": {
+        "fg": { "value": "#fca5a5", "type": "color" },
+        "subtle": { "value": "#300c0c", "type": "color" },
+        "muted": { "value": "#511111", "type": "color" },
+        "emphasized": { "value": "#991919", "type": "color" },
+        "solid": { "value": "#dc2626", "type": "color" },
+        "focusRing": { "value": "#f87171", "type": "color" }
+      },
+      "pink": {
+        "fg": { "value": "#f9a8d4", "type": "color" },
+        "subtle": { "value": "#45061f", "type": "color" },
+        "muted": { "value": "#6d0e34", "type": "color" },
+        "emphasized": { "value": "#a41752", "type": "color" },
+        "solid": { "value": "#db2777", "type": "color" },
+        "focusRing": { "value": "#f472b6", "type": "color" }
+      },
+      "purple": {
+        "contrast": { "value": "#ffffff", "type": "color" },
+        "fg": { "value": "#d8b4fe", "type": "color" },
+        "subtle": { "value": "#2f0553", "type": "color" },
+        "muted": { "value": "#4a1772", "type": "color" },
+        "emphasized": { "value": "#641ba3", "type": "color" },
+        "solid": { "value": "#9333ea", "type": "color" },
+        "focusRing": { "value": "#c084fc", "type": "color" }
+      },
+      "cyan": {
+        "fg": { "value": "#67e8f9", "type": "color" },
+        "subtle": { "value": "#072a38", "type": "color" },
+        "muted": { "value": "#134152", "type": "color" },
+        "emphasized": { "value": "#0c5c72", "type": "color" },
+        "solid": { "value": "#0891b2", "type": "color" },
+        "focusRing": { "value": "#22d3ee", "type": "color" }
+      },
+      "blue": {
+        "fg": { "value": "#a3cfff", "type": "color" },
+        "subtle": { "value": "#14204a", "type": "color" },
+        "muted": { "value": "#1a3478", "type": "color" },
+        "emphasized": { "value": "#173da6", "type": "color" },
+        "solid": { "value": "#3b82f6", "type": "color" },
+        "focusRing": { "value": "#60a5fa", "type": "color" }
+      },
+      "teal": {
+        "fg": { "value": "#5eead4", "type": "color" },
+        "subtle": { "value": "#032726", "type": "color" },
+        "muted": { "value": "#114240", "type": "color" },
+        "emphasized": { "value": "#0c5d56", "type": "color" },
+        "solid": { "value": "#0d9488", "type": "color" },
+        "focusRing": { "value": "#2dd4bf", "type": "color" }
+      },
+      "green": {
+        "fg": { "value": "#86efac", "type": "color" },
+        "subtle": { "value": "#042713", "type": "color" },
+        "muted": { "value": "#124a28", "type": "color" },
+        "emphasized": { "value": "#116932", "type": "color" },
+        "solid": { "value": "#16a34a", "type": "color" },
+        "focusRing": { "value": "#4ade80", "type": "color" }
+      },
+      "yellow": {
+        "contrast": { "value": "#000000", "type": "color" },
+        "fg": { "value": "#fde047", "type": "color" },
+        "subtle": { "value": "#422006", "type": "color" },
+        "muted": { "value": "#713f12", "type": "color" },
+        "emphasized": { "value": "#845209", "type": "color" },
+        "solid": { "value": "#fde047", "type": "color" },
+        "focusRing": { "value": "#facc15", "type": "color" }
+      },
+      "orange": {
+        "fg": { "value": "#fdba74", "type": "color" },
+        "subtle": { "value": "#3b1106", "type": "color" },
+        "muted": { "value": "#6c2710", "type": "color" },
+        "emphasized": { "value": "#92310a", "type": "color" },
+        "solid": { "value": "#eab308", "type": "color" },
+        "focusRing": { "value": "#fb923c", "type": "color" }
+      }
+    }
+  }
+}

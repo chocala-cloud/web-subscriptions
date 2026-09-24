@@ -1,0 +1,94 @@
+name: Deploy PRO
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Frontend(s) to release
+        type: choice
+        options: [all, landing, subscriptions]
+        default: all
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy PRO
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      STACKS: ChocalaWeb*-prod
+      AMPLIFY_BRANCH: deploy-prod
+      APPS: ${{ (inputs.app == '' || inputs.app == 'all') && 'landing subscriptions' || inputs.app }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+
+      # Amplify RELEASE always builds the latest commit of its branch
+      - name: Move deploy-prod branch to this commit
+        run: git push --force origin "${GITHUB_SHA}:refs/heads/${AMPLIFY_BRANCH}"
+
+      - name: Configure AWS credentials (PROD)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Infrastructure (cdk deploy)
+        working-directory: infra
+        run: pnpm exec cdk deploy "$STACKS" --require-approval never
+
+      - name: Start Amplify release jobs
+        id: start
+        run: |
+          JOBS=""
+          for APP in $APPS; do
+            APP_ID=$(aws ssm get-parameter --name "/avila-labs/prod/web/$APP/amplify-app-id" \
+              --query 'Parameter.Value' --output text)
+            JOB_ID=$(aws amplify start-job \
+              --app-id "$APP_ID" \
+              --branch-name "$AMPLIFY_BRANCH" \
+              --job-type RELEASE \
+              --commit-message "Deploy ${GITHUB_REF_NAME} (${GITHUB_SHA::7})" \
+              --query 'jobSummary.jobId' --output text)
+            echo "Started $APP ($APP_ID) job $JOB_ID"
+            JOBS="$JOBS $APP:$APP_ID:$JOB_ID"
+          done
+          echo "jobs=$JOBS" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for Amplify jobs
+        run: |
+          PENDING="${{ steps.start.outputs.jobs }}"
+          FAILED=0
+          while [ -n "$(echo $PENDING)" ]; do
+            NEXT=""
+            for ENTRY in $PENDING; do
+              IFS=: read -r APP APP_ID JOB_ID <<< "$ENTRY"
+              STATUS=$(aws amplify get-job --app-id "$APP_ID" --branch-name "$AMPLIFY_BRANCH" \
+                --job-id "$JOB_ID" --query 'job.summary.status' --output text)
+              case "$STATUS" in
+                SUCCEED) echo "✅ $APP deployed" ;;
+                FAILED|CANCELLED) echo "❌ $APP: $STATUS"; FAILED=1 ;;
+                *) echo "⏳ $APP: $STATUS"; NEXT="$NEXT $ENTRY" ;;
+              esac
+            done
+            PENDING="$NEXT"
+            [ -n "$(echo $PENDING)" ] && sleep 20
+          done
+          exit $FAILED

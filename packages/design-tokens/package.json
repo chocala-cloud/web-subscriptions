@@ -1,0 +1,32 @@
+{
+  "name": "@repo/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Design tokens pipeline from Figma to Chakra UI",
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": {
+      "import": "./index.ts",
+      "types": "./index.ts"
+    },
+    "./base": {
+      "import": "./build/base/tokens.ts",
+      "types": "./build/base/tokens.ts"
+    },
+    "./dark": {
+      "import": "./build/dark/tokens.ts",
+      "types": "./build/dark/tokens.ts"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build-tokens.js",
+    "watch": "node scripts/build-tokens.js --watch",
+    "clean": "rm -rf build .turbo node_modules"
+  },
+  "devDependencies": {
+    "@tokens-studio/sd-transforms": "^2.0.3",
+    "style-dictionary": "^5.5.5"
+  }
+}

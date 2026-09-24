@@ -1,0 +1,128 @@
+{
+  "$schema": "https://schemas.tokens.studio/0.0.1/token-schema.json",
+  "$description": "Semantic tokens for light mode - from Chakra UI Figma Kit node 12-961",
+  "semantic": {
+    "colors": {
+      "text": {
+        "fg": { "value": "#000000", "type": "color" },
+        "fg_muted": { "value": "#475569", "type": "color" },
+        "fg_subtle": { "value": "#94a3b8", "type": "color" },
+        "fg_inverted": { "value": "#f8fafc", "type": "color" },
+        "fg_error": { "value": "#ef4444", "type": "color" },
+        "fg_warning": { "value": "#ca8a04", "type": "color" },
+        "fg_success": { "value": "#16a34a", "type": "color" },
+        "fg_info": { "value": "#2563eb", "type": "color" }
+      },
+      "bg": {
+        "default": { "value": "#ffffff", "type": "color" },
+        "subtle": { "value": "#f8fafc", "type": "color" },
+        "muted": { "value": "#f1f5f9", "type": "color" },
+        "emphasized": { "value": "#e2e8f0", "type": "color" },
+        "inverted": { "value": "#000000", "type": "color" },
+        "panel": { "value": "#ffffff", "type": "color" },
+        "error": { "value": "#fef2f2", "type": "color" },
+        "warning": { "value": "#fff7ed", "type": "color" },
+        "success": { "value": "#f0fdf4", "type": "color" },
+        "info": { "value": "#eff6ff", "type": "color" }
+      },
+      "border": {
+        "default": { "value": "#e2e8f0", "type": "color" },
+        "subtle": { "value": "#f8fafc", "type": "color" },
+        "muted": { "value": "#f1f5f9", "type": "color" },
+        "emphasized": { "value": "#cbd5e1", "type": "color" },
+        "inverted": { "value": "#1e293b", "type": "color" },
+        "error": { "value": "#ef4444", "type": "color" },
+        "warning": { "value": "#f97316", "type": "color" },
+        "success": { "value": "#22c55e", "type": "color" },
+        "info": { "value": "#3b82f6", "type": "color" }
+      },
+      "scrollbar": {
+        "default": { "value": "#e2e8f0", "type": "color" },
+        "hover": { "value": "#cbd5e1", "type": "color" }
+      },
+      "gray": {
+        "contrast": { "value": "#ffffff", "type": "color" },
+        "fg": { "value": "#1e293b", "type": "color" },
+        "subtle": { "value": "#f1f5f9", "type": "color" },
+        "muted": { "value": "#e2e8f0", "type": "color" },
+        "emphasized": { "value": "#cbd5e1", "type": "color" },
+        "solid": { "value": "#0f172a", "type": "color" },
+        "focusRing": { "value": "#94a3b8", "type": "color" }
+      },
+      "red": {
+        "fg": { "value": "#991919", "type": "color" },
+        "subtle": { "value": "#fee2e2", "type": "color" },
+        "muted": { "value": "#fecaca", "type": "color" },
+        "emphasized": { "value": "#fca5a5", "type": "color" },
+        "solid": { "value": "#dc2626", "type": "color" },
+        "focusRing": { "value": "#f87171", "type": "color" }
+      },
+      "pink": {
+        "fg": { "value": "#a41752", "type": "color" },
+        "subtle": { "value": "#fce7f3", "type": "color" },
+        "muted": { "value": "#fbcfe8", "type": "color" },
+        "emphasized": { "value": "#f9a8d4", "type": "color" },
+        "solid": { "value": "#db2777", "type": "color" },
+        "focusRing": { "value": "#f472b6", "type": "color" }
+      },
+      "purple": {
+        "contrast": { "value": "#ffffff", "type": "color" },
+        "fg": { "value": "#641ba3", "type": "color" },
+        "subtle": { "value": "#f3e8ff", "type": "color" },
+        "muted": { "value": "#e9d5ff", "type": "color" },
+        "emphasized": { "value": "#d8b4fe", "type": "color" },
+        "solid": { "value": "#9333ea", "type": "color" },
+        "focusRing": { "value": "#c084fc", "type": "color" }
+      },
+      "cyan": {
+        "fg": { "value": "#0c5c72", "type": "color" },
+        "subtle": { "value": "#cffafe", "type": "color" },
+        "muted": { "value": "#a5f3fc", "type": "color" },
+        "emphasized": { "value": "#67e8f9", "type": "color" },
+        "solid": { "value": "#0891b2", "type": "color" },
+        "focusRing": { "value": "#22d3ee", "type": "color" }
+      },
+      "blue": {
+        "fg": { "value": "#173da6", "type": "color" },
+        "subtle": { "value": "#dbeafe", "type": "color" },
+        "muted": { "value": "#bfdbfe", "type": "color" },
+        "emphasized": { "value": "#a3cfff", "type": "color" },
+        "solid": { "value": "#3b82f6", "type": "color" },
+        "focusRing": { "value": "#60a5fa", "type": "color" }
+      },
+      "teal": {
+        "fg": { "value": "#0c5d56", "type": "color" },
+        "subtle": { "value": "#ccfbf1", "type": "color" },
+        "muted": { "value": "#99f6e4", "type": "color" },
+        "emphasized": { "value": "#5eead4", "type": "color" },
+        "solid": { "value": "#0d9488", "type": "color" },
+        "focusRing": { "value": "#2dd4bf", "type": "color" }
+      },
+      "green": {
+        "fg": { "value": "#116932", "type": "color" },
+        "subtle": { "value": "#dcfce7", "type": "color" },
+        "muted": { "value": "#bbf7d0", "type": "color" },
+        "emphasized": { "value": "#86efac", "type": "color" },
+        "solid": { "value": "#16a34a", "type": "color" },
+        "focusRing": { "value": "#4ade80", "type": "color" }
+      },
+      "yellow": {
+        "contrast": { "value": "#000000", "type": "color" },
+        "fg": { "value": "#713f12", "type": "color" },
+        "subtle": { "value": "#fef9c3", "type": "color" },
+        "muted": { "value": "#fef08a", "type": "color" },
+        "emphasized": { "value": "#fde047", "type": "color" },
+        "solid": { "value": "#fde047", "type": "color" },
+        "focusRing": { "value": "#facc15", "type": "color" }
+      },
+      "orange": {
+        "fg": { "value": "#92310a", "type": "color" },
+        "subtle": { "value": "#ffedd5", "type": "color" },
+        "muted": { "value": "#fed7aa", "type": "color" },
+        "emphasized": { "value": "#fdba74", "type": "color" },
+        "solid": { "value": "#ea580c", "type": "color" },
+        "focusRing": { "value": "#fb923c", "type": "color" }
+      }
+    }
+  }
+}

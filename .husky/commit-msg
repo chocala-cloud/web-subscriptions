@@ -1,0 +1,11 @@
+commit_msg=$(grep -v '^#' "$1")
+
+if [ -z "$(printf '%s' "$commit_msg" | tr -d '[:space:]')" ]; then
+  echo "Error: Commit message cannot be empty or just whitespace"
+  exit 1
+fi
+
+if [ "${#commit_msg}" -lt 10 ]; then
+  echo "Error: Commit message too short (minimum 10 characters)"
+  exit 1
+fi

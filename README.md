@@ -1,0 +1,169 @@
+# web-subscriptions
+
+Avila Labs subscriptions platform - frontend monorepo (Turborepo + pnpm + Next.js 15).
+
+## Structure
+
+```
+web-subscriptions/
+├── apps/
+│   ├── landing/         # Public site: service offering, CTA to sign up (port 3000)
+│   └── subscriptions/   # Authenticated area, Amazon Cognito Hosted UI (port 3001)
+├── packages/
+│   ├── ui/              # Chakra UI v3 component library + theme
+│   ├── design-tokens/   # Tokens Studio JSON -> Style Dictionary -> Chakra tokens
+│   ├── utils/           # Env validation, error types, cookie naming
+│   ├── types/           # Shared domain types
+│   └── config/          # Shared tsconfig presets + createNextConfig()
+├── infra/               # AWS CDK: Amplify Hosting apps, /api proxy, WAF association (dev/prod accounts)
+├── .github/workflows/   # CI, infra DEV (diff/deploy), PRO deploy
+└── amplify.yml          # AWS Amplify Hosting build spec (monorepo)
+```
+
+## Tech stack
+
+| Area | Choice |
+|---|---|
+| Runtime | Node.js 24 LTS · pnpm 12 · versions managed with mise (`.node-version`, `packageManager`) |
+| Monorepo | Turborepo 2 + pnpm workspaces |
+| Framework | Next.js 15.5 (App Router; Turbopack in dev) · React 19 — latest major supported by Amplify Hosting |
+| Language | TypeScript 6 (strict + `noUncheckedIndexedAccess`) |
+| UI | Chakra UI v3 + Emotion · next-themes (dark mode) |
+| Design tokens | Style Dictionary 5 + Tokens Studio transforms |
+| Validation | Zod 4 |
+| Lint/format | Biome 2 (no ESLint/Prettier) |
+| Tests | Vitest 5 + Testing Library (80% coverage gate) · Playwright · Storybook 10 |
+| Git hooks | Husky + lint-staged |
+| Auth | Cognito Hosted UI through a BFF in `bff-subscriptions` (session cookie `__Host-avl-session`) - pending |
+| Hosting | AWS Amplify Hosting (DEV auto on `main`, PRO via GitHub Actions) |
+| Infrastructure | AWS CDK v2 (TypeScript) · one stack per AWS account |
+
+## Getting started
+
+Requirements: [mise](https://mise.jdx.dev) (installs Node from `.node-version` and pnpm from
+`package.json#packageManager`, the same sources CI and Amplify use). Without mise: Node from
+`.node-version` with any version manager, plus `corepack enable`.
+
+```bash
+mise trust && mise install
+pnpm install
+cp apps/landing/.env.example apps/landing/.env.local
+cp apps/subscriptions/.env.example apps/subscriptions/.env.local
+pnpm dev                   # landing :3000 · subscriptions :3001
+```
+
+Never commit `.env*` files (except `.env.example`). Don't run `pnpm build` while `pnpm dev` is
+running: both write to each app's `.next/`.
+
+## Commands
+
+| Command | What |
+|---|---|
+| `pnpm dev` | All apps in dev mode (generates design tokens first) |
+| `pnpm --filter @repo/landing dev` | One app |
+| `pnpm build` | Build packages + apps |
+| `pnpm lint` / `pnpm format:write` | Biome |
+| `pnpm type-check` | TypeScript |
+| `pnpm test` / `pnpm test:coverage` | Vitest |
+| `pnpm test:e2e` | Playwright (both apps; first time: `pnpm exec playwright install chromium`) |
+| `pnpm storybook` | UI catalog on :6006 |
+| `pnpm synth` | Synthesize CDK stacks (no AWS access) |
+
+## Architecture
+
+### Monorepo
+
+- **pnpm workspaces** (`apps/*`, `packages/*`, `infra`), internal deps as `workspace:*`, scope `@repo/*`.
+- **Turborepo** orchestrates and caches tasks; tasks depend on `^build`, which in practice generates
+  the design tokens before `ui` and the apps.
+- `ui`, `utils` and `types` are **Just-in-Time packages**: no build step, `exports` point to `src/*.ts`
+  and each Next app compiles them via `transpilePackages`. `design-tokens` is the only package with a
+  build (generates TypeScript from JSON into `build/`, gitignored).
+- `config` holds the `tsconfig` presets and `createNextConfig()`.
+
+```
+landing ─┐
+         ├─> @repo/ui ──> @repo/design-tokens
+subs. ───┤
+         └─> @repo/utils (env, errors, cookies)
+```
+
+`@repo/types` exists but no app consumes it yet; add it as a dependency when needed.
+
+### Apps
+
+- **landing (3000)**: public site (service offering, plans, CTA), static-first and indexable. The
+  sign-up CTA sends the user to subscriptions (`NEXT_PUBLIC_SUBSCRIPTIONS_URL`), where the Cognito flow starts.
+- **subscriptions (3001)**: authenticated area, not indexed. Authentication (to be implemented) is a
+  BFF in the `bff-subscriptions` repo: `lambda-auth` runs the OAuth 2.0 flow with the **Cognito Hosted
+  UI**, keeps the tokens in DynamoDB and sets the session cookie `__Host-avl-session`. The browser calls
+  `/api/*` on its own origin and Amplify proxies it to `bff-subscriptions` (see
+  [infra/README.md](./infra/README.md)). This app only checks the cookie in `src/middleware.ts` and
+  never handles tokens.
+
+### Conventions
+
+- **Environment**: each app declares its variables once with `createEnv()` (`@repo/utils`) and a Zod
+  schema. Server-only config imports `'server-only'`; `NEXT_PUBLIC_*` values are referenced one by one
+  so Next inlines them. Invalid variables fail the build listing every issue.
+- **Errors**: extend `AppError` (`ConfigurationError`, `BackendServiceError`); user-facing messages go
+  through `ErrorMapper`, which never leaks internal details.
+- **Services** (server-side integrations): interface `IXxxService` + class + exported singleton.
+- **Styling**: Chakra UI v3 with semantic tokens only (no hardcoded colors); palette and typography
+  from `@repo/design-tokens`; dark mode via `next-themes`. Single brand, tenant-ready.
+
+## Development
+
+### Code quality
+
+- **Biome 2** is the only linter/formatter: single quotes, semicolons, trailing commas (es5),
+  2 spaces, line width 100, strict a11y rules, organized imports.
+- **pre-commit**: `lint-staged` runs `biome check --write` on staged files.
+- **commit-msg**: minimum 10 characters. Convention: `feat(TICKET-123) short description`.
+- VS Code: install the recommended extensions; format on save uses Biome.
+
+### Testing
+
+| Level | Tool | Location | Command |
+|---|---|---|---|
+| Unit / component | Vitest + Testing Library (jsdom) | `packages/*/src/__tests__/`, `infra/test/` | `pnpm test` |
+| Coverage | v8, **80%** lines/branches/functions/statements | – | `pnpm test:coverage` |
+| E2E | Playwright (Chromium) | `apps/*/e2e/` | `pnpm test:e2e` |
+| Visual | Storybook 10 (+ a11y addon) | `packages/ui/src/components/__stories__/` | `pnpm storybook` |
+
+Locally Playwright starts the dev server; in CI it runs against `next start` after `pnpm build`.
+
+### AWS access
+
+AWS credentials come from **IAM Identity Center (SSO)** profiles in `~/.aws/config`
+(`avila-labs-dev`, `avila-labs-prod`, region `eu-west-1`); no long-lived access keys. The repo
+`.envrc` ([direnv](https://direnv.net)) sets `AWS_PROFILE=avila-labs-dev` on entering the directory.
+PROD always needs an explicit `--profile avila-labs-prod`.
+
+```bash
+direnv allow                             # once, and after .envrc changes
+aws sso login --sso-session avila-labs   # once per session
+aws sts get-caller-identity              # confirm you are in the DEV account
+```
+
+Personal overrides go in `.envrc.local` (gitignored).
+
+### Adding things
+
+- **Dependency to one workspace:** `pnpm --filter @repo/subscriptions add <pkg>`
+- **New package:** copy `packages/utils`, rename, add it to the root `tsconfig.json` paths and to
+  `transpilePackages` in `packages/config/next.config.base.ts`.
+- **New UI component:** file in `packages/ui/src/components/`, export in `src/index.ts`, test + story.
+- **Dependency build scripts:** pnpm blocks them by default; allowed ones are listed in
+  `pnpm-workspace.yaml` → `allowBuilds` (approve new ones with `pnpm approve-builds`).
+
+## Infrastructure and deployment
+
+DEV frontends deploy automatically on merge to `main`; PRO deploys from a `vX.Y.Z` tag with approval.
+Infrastructure (AWS CDK), Amplify, custom domains, the contract with `cdk-platform-infra` and the
+CI/CD pipelines are documented in [infra/README.md](./infra/README.md).
+
+## Package docs
+
+[ui](./packages/ui/README.md) · [design-tokens](./packages/design-tokens/README.md) ·
+[utils](./packages/utils/README.md) · [config](./packages/config/README.md)

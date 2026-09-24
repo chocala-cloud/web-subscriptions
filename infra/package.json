@@ -1,0 +1,31 @@
+{
+  "name": "@repo/infra",
+  "version": "0.0.0",
+  "private": true,
+  "description": "AWS CDK infrastructure for the web apps: Amplify Hosting apps, /api proxy and WAF association",
+  "scripts": {
+    "cdk": "cdk",
+    "synth": "cdk synth --quiet",
+    "diff:dev": "cdk diff 'ChocalaWeb*-dev'",
+    "deploy:dev": "cdk deploy 'ChocalaWeb*-dev'",
+    "lint": "biome check .",
+    "format": "biome format .",
+    "format:write": "biome check --write .",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "clean": "rm -rf cdk.out .turbo node_modules coverage",
+    "diff:prod": "cdk diff 'ChocalaWeb*-prod'",
+    "deploy:prod": "cdk deploy 'ChocalaWeb*-prod'"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.270.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.1142.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  }
+}

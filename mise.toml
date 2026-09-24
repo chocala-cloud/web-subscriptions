@@ -1,0 +1,3 @@
+# Versions come from .node-version and package.json#packageManager (also read by CI and Amplify)
+[settings]
+idiomatic_version_file_enable_tools = ["node", "pnpm"]

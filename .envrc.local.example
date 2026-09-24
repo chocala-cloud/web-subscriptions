@@ -1,0 +1,2 @@
+# Copy to .envrc.local (gitignored) for personal overrides, then `direnv allow`.
+# export AWS_PROFILE=my-own-dev-profile-name

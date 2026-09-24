@@ -1,0 +1,49 @@
+version: 1
+applications:
+  - appRoot: apps/landing
+    frontend:
+      buildPath: /
+      phases:
+        preBuild:
+          commands:
+            - nvm install "$(cat .node-version)" && nvm use "$(cat .node-version)"
+            - corepack enable
+            # Required by Amplify for pnpm monorepos
+            - pnpm install --frozen-lockfile --config.node-linker=hoisted
+        build:
+          commands:
+            # SSR only sees Amplify env vars at runtime if written to .env.production
+            - env | grep -E '^(NEXT_PUBLIC_|APP_|COOKIE_|WEB_API_)' >> apps/landing/.env.production || true
+            - pnpm turbo run build --filter=@repo/landing
+      artifacts:
+        baseDirectory: apps/landing/.next
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*
+          - apps/landing/.next/cache/**/*
+
+  - appRoot: apps/subscriptions
+    frontend:
+      buildPath: /
+      phases:
+        preBuild:
+          commands:
+            - nvm install "$(cat .node-version)" && nvm use "$(cat .node-version)"
+            - corepack enable
+            # Required by Amplify for pnpm monorepos
+            - pnpm install --frozen-lockfile --config.node-linker=hoisted
+        build:
+          commands:
+            # SSR only sees Amplify env vars at runtime if written to .env.production
+            - env | grep -E '^(NEXT_PUBLIC_|APP_|COOKIE_|WEB_API_)' >> apps/subscriptions/.env.production || true
+            - pnpm turbo run build --filter=@repo/subscriptions
+      artifacts:
+        baseDirectory: apps/subscriptions/.next
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*
+          - apps/subscriptions/.next/cache/**/*
