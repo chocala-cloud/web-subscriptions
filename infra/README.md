@@ -148,6 +148,10 @@ Recommended branch protection on `main`: require `Lint, format & types`, `Unit t
 ## Amplify build (`amplify.yml`)
 
 - Node from `.node-version` (`nvm`), pnpm via corepack (`packageManager`).
-- `pnpm install --config.node-linker=hoisted`: Amplify requires the hoisted layout for pnpm monorepos.
+- Hoisted `node_modules`: Amplify packages the SSR runtime from the root `node_modules`, so it needs
+  `next` there. `pnpm_config_node_linker: hoisted` is set as a build env var because pnpm 12 ignores
+  `node-linker` in `.npmrc`, and a CLI flag only applies to `pnpm install`: the next `pnpm turbo`
+  silently reinstalls with the isolated layout. The root `.npmrc` stays because Amplify's docs
+  require it for pnpm monorepos.
 - Variables `NEXT_PUBLIC_*`, `APP_*`, `COOKIE_*`, `WEB_API_*` are written to `.env.production` so
   SSR code can read them at runtime.

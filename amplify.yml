@@ -1,6 +1,10 @@
 version: 1
 applications:
   - appRoot: apps/landing
+    env:
+      variables:
+        # Every pnpm command must see it: pnpm 12 reinstalls isolated before `pnpm turbo` otherwise
+        pnpm_config_node_linker: hoisted
     frontend:
       buildPath: /
       phases:
@@ -8,7 +12,7 @@ applications:
           commands:
             - nvm install "$(cat .node-version)" && nvm use "$(cat .node-version)"
             - corepack enable
-            - pnpm install --frozen-lockfile --config.node-linker=hoisted
+            - pnpm install --frozen-lockfile
         build:
           commands:
             # SSR only sees Amplify env vars at runtime if written to .env.production
@@ -24,6 +28,10 @@ applications:
           - apps/landing/.next/cache/**/*
 
   - appRoot: apps/subscriptions
+    env:
+      variables:
+        # Every pnpm command must see it: pnpm 12 reinstalls isolated before `pnpm turbo` otherwise
+        pnpm_config_node_linker: hoisted
     frontend:
       buildPath: /
       phases:
@@ -31,7 +39,7 @@ applications:
           commands:
             - nvm install "$(cat .node-version)" && nvm use "$(cat .node-version)"
             - corepack enable
-            - pnpm install --frozen-lockfile --config.node-linker=hoisted
+            - pnpm install --frozen-lockfile
         build:
           commands:
             # SSR only sees Amplify env vars at runtime if written to .env.production
