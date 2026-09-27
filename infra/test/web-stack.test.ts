@@ -161,7 +161,7 @@ describe('WebStack (prod)', () => {
 
 describe('custom domains', () => {
   it('uses Amplify default URLs while domains are disabled', () => {
-    const template = synth(environments.dev);
+    const template = synth(withFlags(environments.dev, { domain: false }));
 
     template.resourceCountIs('AWS::Amplify::Domain', 0);
     const urlParam = template.findResources('AWS::SSM::Parameter', {

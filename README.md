@@ -159,7 +159,7 @@ Personal overrides go in `.envrc.local` (gitignored).
 
 ## Infrastructure and deployment
 
-DEV frontends deploy automatically on merge to `main`; PROD deploys from a `vX.Y.Z` tag with approval.
+DEV frontends deploy automatically on merge to `main`; PROD deploys from a `vX.Y.Z` tag, which only repository admins can create.
 Infrastructure (AWS CDK), Amplify, custom domains, the contract with `cdk-platform-infra` and the
 CI/CD pipelines are documented in [infra/README.md](./infra/README.md).
 

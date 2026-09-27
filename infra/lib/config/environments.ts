@@ -60,7 +60,7 @@ export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
     githubTokenSecretName: GITHUB_TOKEN_SECRET,
     amplify: { branch: 'main', autoBuild: true, stage: 'DEVELOPMENT' },
     domain: {
-      enabled: false,
+      enabled: true,
       zoneName: 'dev.chocala.cloud',
       subscriptionsPrefix: 'app',
       redirectWww: false,
@@ -83,7 +83,7 @@ export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
     githubTokenSecretName: GITHUB_TOKEN_SECRET,
     amplify: { branch: 'deploy-prod', autoBuild: false, stage: 'PRODUCTION' },
     domain: {
-      enabled: false,
+      enabled: true,
       zoneName: 'chocala.cloud',
       subscriptionsPrefix: 'app',
       redirectWww: true,

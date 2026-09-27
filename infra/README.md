@@ -12,7 +12,7 @@ AWS CDK infrastructure for the web apps (Amplify Hosting apps, the `/api/*` prox
 | Pull request touching `infra/**` | `deploy-dev.yml` | `cdk diff` against the DEV account (job summary) |
 | Merge to `main` | `ci.yml` + Amplify auto-build | Frontends deployed to **DEV** |
 | Merge to `main` touching `infra/**` | `deploy-dev.yml` | `cdk deploy 'ChocalaWeb*-dev'` |
-| Tag `vX.Y.Z` or manual | `deploy-prod.yml` | CI → approval → move `deploy-prod` branch to the commit → `cdk deploy 'ChocalaWeb*-prod'` → Amplify release (**PROD**) |
+| Tag `vX.Y.Z` or manual | `deploy-prod.yml` | CI → move `deploy-prod` branch to the commit → `cdk deploy 'ChocalaWeb*-prod'` → Amplify release (**PROD**) |
 
 ## Stacks
 
@@ -129,8 +129,8 @@ pnpm --filter @repo/infra deploy:dev
 
 An Amplify `RELEASE` job always builds the **latest commit of its branch** (it cannot target an
 arbitrary commit). So PROD apps track a dedicated `deploy-prod` branch that only `deploy-prod.yml`
-moves (force-push to the tagged commit) right before starting the release. Protect it with a
-ruleset: nobody pushes except the GitHub Actions bot.
+moves (force-push to the tagged commit) right before starting the release. Never push to it by hand:
+the next release overwrites it.
 
 ## GitHub configuration
 
@@ -140,7 +140,14 @@ Environments (Settings → Environments), each with variables `AWS_REGION` and `
 | Environment | Account | Protection |
 |---|---|---|
 | `development` | dev | none |
-| `production` | prod | required reviewers; deployment tags `v*.*.*` |
+| `production` | prod | Deployment branches and tags: tags `v*.*.*` and branch `main` (manual runs) |
+
+There is no approval step: required reviewers need GitHub Enterprise for private repositories.
+Pushing a `v*` tag is the release decision, so a tag ruleset limits who can make it:
+
+| Ruleset | Target | Rules | Bypass |
+|---|---|---|---|
+| `release-tags` | tags `v*` | Restrict creations, updates and deletions | Repository admin |
 
 Recommended branch protection on `main`: require `Lint, format & types`, `Unit tests & coverage`,
 `Build`, `E2E (Playwright)`.
