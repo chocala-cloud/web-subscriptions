@@ -36,4 +36,4 @@ Next.js 15.5 App Router (pinned: Amplify Hosting supports up to 15) + React 19 +
 
 ## Deploy
 
-DEV: Amplify auto-builds `main`. PRO: `.github/workflows/deploy-prod.yml` (tag `v*.*.*` or manual). See `infra/README.md`.
+DEV: Amplify auto-builds `main`. PROD: `.github/workflows/deploy-prod.yml` (tag `v*.*.*` or manual). See `infra/README.md`.

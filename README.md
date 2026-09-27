@@ -16,7 +16,7 @@ web-subscriptions/
 │   ├── types/           # Shared domain types
 │   └── config/          # Shared tsconfig presets + createNextConfig()
 ├── infra/               # AWS CDK: Amplify Hosting apps, /api proxy, WAF association (dev/prod accounts)
-├── .github/workflows/   # CI, infra DEV (diff/deploy), PRO deploy
+├── .github/workflows/   # CI, Deploy DEV (infra), Deploy PROD (infra + release)
 └── amplify.yml          # AWS Amplify Hosting build spec (monorepo)
 ```
 
@@ -35,7 +35,7 @@ web-subscriptions/
 | Tests | Vitest 5 + Testing Library (80% coverage gate) · Playwright · Storybook 10 |
 | Git hooks | Husky + lint-staged |
 | Auth | Cognito Hosted UI through a BFF in `bff-subscriptions` (session cookie `__Host-avl-session`) - pending |
-| Hosting | AWS Amplify Hosting (DEV auto on `main`, PRO via GitHub Actions) |
+| Hosting | AWS Amplify Hosting (DEV auto on `main`, PROD via GitHub Actions) |
 | Infrastructure | AWS CDK v2 (TypeScript) · one stack per AWS account |
 
 ## Getting started
@@ -159,7 +159,7 @@ Personal overrides go in `.envrc.local` (gitignored).
 
 ## Infrastructure and deployment
 
-DEV frontends deploy automatically on merge to `main`; PRO deploys from a `vX.Y.Z` tag with approval.
+DEV frontends deploy automatically on merge to `main`; PROD deploys from a `vX.Y.Z` tag with approval.
 Infrastructure (AWS CDK), Amplify, custom domains, the contract with `cdk-platform-infra` and the
 CI/CD pipelines are documented in [infra/README.md](./infra/README.md).
 

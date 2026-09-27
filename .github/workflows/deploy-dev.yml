@@ -1,15 +1,15 @@
-name: Infra DEV
+name: Deploy DEV
 
 on:
   pull_request:
-    paths: ['infra/**', 'pnpm-lock.yaml', '.github/workflows/infra-dev.yml']
+    paths: ['infra/**', 'pnpm-lock.yaml', '.github/workflows/deploy-dev.yml']
   push:
     branches: [main]
-    paths: ['infra/**', 'pnpm-lock.yaml', '.github/workflows/infra-dev.yml']
+    paths: ['infra/**', 'pnpm-lock.yaml', '.github/workflows/deploy-dev.yml']
   workflow_dispatch:
 
 concurrency:
-  group: infra-dev-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  group: deploy-dev-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -20,7 +20,7 @@ env:
 
 jobs:
   diff:
-    name: CDK diff (dev)
+    name: CDK diff (DEV)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -50,7 +50,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
-    name: CDK deploy (dev)
+    name: CDK deploy (DEV)
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30

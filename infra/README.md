@@ -9,10 +9,10 @@ AWS CDK infrastructure for the web apps (Amplify Hosting apps, the `/api/*` prox
 | Trigger | Workflow | Result |
 |---|---|---|
 | Pull request | `ci.yml` | Lint, types, tests, build, CDK synth, E2E |
-| Pull request touching `infra/**` | `infra-dev.yml` | `cdk diff` against the DEV account (job summary) |
+| Pull request touching `infra/**` | `deploy-dev.yml` | `cdk diff` against the DEV account (job summary) |
 | Merge to `main` | `ci.yml` + Amplify auto-build | Frontends deployed to **DEV** |
-| Merge to `main` touching `infra/**` | `infra-dev.yml` | `cdk deploy 'ChocalaWeb*-dev'` |
-| Tag `vX.Y.Z` or manual | `deploy-prod.yml` | CI → approval → move `deploy-prod` branch to the commit → `cdk deploy 'ChocalaWeb*-prod'` → Amplify release (**PRO**) |
+| Merge to `main` touching `infra/**` | `deploy-dev.yml` | `cdk deploy 'ChocalaWeb*-dev'` |
+| Tag `vX.Y.Z` or manual | `deploy-prod.yml` | CI → approval → move `deploy-prod` branch to the commit → `cdk deploy 'ChocalaWeb*-prod'` → Amplify release (**PROD**) |
 
 ## Stacks
 
@@ -100,25 +100,38 @@ pnpm --filter @repo/infra deploy:dev
 1. **CDK bootstrap**: `cdk bootstrap aws://<account>/eu-west-1`, and also `aws://<account>/us-east-1`
    before enabling `waf.enabled`.
 2. **GitHub token for Amplify** in Secrets Manager, named `avila-labs/github/amplify-access-token`
-   (plain text), and the *AWS Amplify* GitHub App installed on the GitHub organization.
-3. **GitHub OIDC provider + deploy role** trusted by this repo, for the right environment:
-   `repo:avila-labs-dev/web-subscriptions:environment:development` (dev account) or
-   `...:environment:production` (prod account). Permissions:
-   - `sts:AssumeRole` on `arn:aws:iam::<account>:role/cdk-*` (CDK bootstrap roles)
+   (plain text, one per account). A classic personal access token with scopes `admin:repo_hook` and
+   `repo` (the repo is private; without `repo` Amplify gets a 404). Ideally owned by a machine account
+   with access only to the repos Amplify deploys. On GitHub:
+   - the *AWS Amplify* GitHub App for `eu-west-1` installed on the organization, limited to this repo
+     (the "Bad request" page AWS shows after installing from the direct link is harmless);
+   - **deploy keys allowed** in the organization settings: Amplify adds a read-only deploy key to the
+     repo when it creates each app.
+3. **GitHub OIDC provider + deploy role** trusted by this repo, for the right environment. The
+   organization uses immutable IDs in the OIDC `sub` claim (org `328672814`, repo `1385478655`), so
+   the trust policy must match exactly (`StringEquals`):
+   `repo:avila-labs-dev@328672814/web-subscriptions@1385478655:environment:development` (dev account)
+   or `...:environment:production` (prod account). Role name:
+   `GitHubAvilaLabsDev_WebSubscriptions_Deploy` in dev. Permissions:
+   - `sts:AssumeRole` on `arn:aws:iam::<account>:role/cdk-hnb659fds-*` (CDK bootstrap roles)
    - prod only: `amplify:StartJob`, `amplify:GetJob`, `ssm:GetParameter` on `/avila-labs/prod/web/*`
-4. **Parameters for enabled flags**: the `bff-subscriptions` URL (`webApi.enabled`), the web ACL ARN in
+4. **First build**: creating the branch from CloudFormation does not start an Amplify job. After the
+   first `cdk deploy`, push to the tracked branch or run `aws amplify start-job --job-type RELEASE`
+   per app.
+5. **Parameters for enabled flags**: the `bff-subscriptions` URL (`webApi.enabled`), the web ACL ARN in
    us-east-1 (`waf.enabled`), the hosted zone (`domain.enabled`).
 
 ### Why a `deploy-prod` branch
 
 An Amplify `RELEASE` job always builds the **latest commit of its branch** (it cannot target an
-arbitrary commit). So PRO apps track a dedicated `deploy-prod` branch that only `deploy-prod.yml`
+arbitrary commit). So PROD apps track a dedicated `deploy-prod` branch that only `deploy-prod.yml`
 moves (force-push to the tagged commit) right before starting the release. Protect it with a
 ruleset: nobody pushes except the GitHub Actions bot.
 
 ## GitHub configuration
 
-Environments (Settings → Environments), each with variables `AWS_REGION` and `AWS_DEPLOY_ROLE_ARN`:
+Environments (Settings → Environments), each with variables `AWS_REGION` and `AWS_DEPLOY_ROLE_ARN`
+(the full role ARN, not just its name):
 
 | Environment | Account | Protection |
 |---|---|---|
