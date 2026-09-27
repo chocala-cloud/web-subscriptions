@@ -21,10 +21,10 @@ Per AWS account:
 | Stack | Region | Contents |
 |---|---|---|
 | `ChocalaWeb-<env>` | eu-west-1 | Amplify apps `landing-<env>` and `subscriptions-<env>` (DEV: `main`, auto-build ON; PROD: `deploy-prod`, auto-build OFF), custom domains, `/api/*` proxy |
-| `ChocalaWebEdge-<env>` | us-east-1 | WAF association for both Amplify apps. Only exists when `waf.enabled` (Amplify only accepts CloudFront-scope web ACLs, which live in us-east-1) |
+| `ChocalaWebWaf-<env>` | us-east-1 | WAF association for both Amplify apps. Only exists when `waf.enabled` (Amplify only accepts CloudFront-scope web ACLs, which live in us-east-1) |
 
 Config per environment: `infra/lib/config/environments.ts` (accounts, region, branch, flags, SSM paths).
-The CDK scripts and workflows select stacks with `'ChocalaWeb*-<env>'`, so the edge stack is
+The CDK scripts and workflows select stacks with `'ChocalaWeb*-<env>'`, so the WAF stack is
 included automatically once enabled.
 
 ### Authentication and API (architecture)
@@ -37,7 +37,7 @@ browser only talks to one origin (no CORS). Server-side (SSR) calls use `WEB_API
 | Flag | Default | When on |
 |---|---|---|
 | `webApi.enabled` | `false` | Adds the `/api/*` proxy rule and `WEB_API_URL` to subscriptions. Requires the `bff-subscriptions` URL parameter |
-| `waf.enabled` | `false` | Creates `ChocalaWebEdge-<env>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
+| `waf.enabled` | `false` | Creates `ChocalaWebWaf-<env>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
 | `domain.enabled` | `false` | Custom domains (below) |
 | `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env>/web/<env>-user-web-username` and `…-password` |
 

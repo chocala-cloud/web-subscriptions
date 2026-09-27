@@ -2,11 +2,11 @@ import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from 'vitest';
 import { environments } from '../lib/config/environments';
-import { WebEdgeStack } from '../lib/stacks/web-edge-stack';
+import { WebWafStack } from '../lib/stacks/web-waf-stack';
 
-describe('WebEdgeStack', () => {
+describe('WebWafStack', () => {
   const config = environments.dev;
-  const stack = new WebEdgeStack(new App(), 'Test-edge', {
+  const stack = new WebWafStack(new App(), 'Test-waf', {
     config,
     env: { account: config.account, region: 'us-east-1' },
     amplifyAppArns: {

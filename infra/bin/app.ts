@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { App } from 'aws-cdk-lib';
 import { environments } from '../lib/config/environments';
-import { WebEdgeStack } from '../lib/stacks/web-edge-stack';
 import { WebStack } from '../lib/stacks/web-stack';
+import { WebWafStack } from '../lib/stacks/web-waf-stack';
 
 const app = new App();
 
@@ -16,7 +16,7 @@ for (const config of Object.values(environments)) {
   });
 
   if (config.waf.enabled) {
-    new WebEdgeStack(app, `ChocalaWebEdge-${config.envName}`, {
+    new WebWafStack(app, `ChocalaWebWaf-${config.envName}`, {
       config,
       env: { account: config.account, region: 'us-east-1' },
       crossRegionReferences: true,

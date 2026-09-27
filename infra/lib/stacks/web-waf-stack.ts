@@ -4,14 +4,14 @@ import * as wafv2 from 'aws-cdk-lib/aws-wafv2';
 import type { Construct } from 'constructs';
 import type { WebEnvironmentConfig } from '../config/environments';
 
-export interface WebEdgeStackProps extends StackProps {
+export interface WebWafStackProps extends StackProps {
   config: WebEnvironmentConfig;
   amplifyAppArns: Record<string, string>;
 }
 
 // Amplify only accepts web ACLs with CLOUDFRONT scope, which live in us-east-1
-export class WebEdgeStack extends Stack {
-  constructor(scope: Construct, id: string, props: WebEdgeStackProps) {
+export class WebWafStack extends Stack {
+  constructor(scope: Construct, id: string, props: WebWafStackProps) {
     super(scope, id, props);
 
     const { config, amplifyAppArns } = props;
