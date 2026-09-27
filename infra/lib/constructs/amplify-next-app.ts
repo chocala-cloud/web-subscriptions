@@ -75,6 +75,11 @@ export class AmplifyNextApp extends Construct {
     return this;
   }
 
+  enableBasicAuth(username: string, password: string): this {
+    this.branch.basicAuthConfig = { enableBasicAuth: true, username, password };
+    return this;
+  }
+
   // Rules are evaluated in the order they are added
   addRewrite(rule: AmplifyRewriteRule): this {
     this.rules.push(rule);

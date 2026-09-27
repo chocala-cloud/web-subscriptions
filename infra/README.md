@@ -39,6 +39,7 @@ browser only talks to one origin (no CORS). Server-side (SSR) calls use `WEB_API
 | `webApi.enabled` | `false` | Adds the `/api/*` proxy rule and `WEB_API_URL` to subscriptions. Requires the `bff-subscriptions` URL parameter |
 | `waf.enabled` | `false` | Creates `ChocalaWebEdge-<env>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
 | `domain.enabled` | `false` | Custom domains (below) |
+| `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env>/web/<env>-user-web-username` and `…-password` |
 
 ### Contract with other repos (SSM Parameter Store)
 
@@ -119,7 +120,10 @@ pnpm --filter @repo/infra deploy:dev
    first `cdk deploy`, push to the tracked branch or run `aws amplify start-job --job-type RELEASE`
    per app.
 5. **Parameters for enabled flags**: the `bff-subscriptions` URL (`webApi.enabled`), the web ACL ARN in
-   us-east-1 (`waf.enabled`), the hosted zone (`domain.enabled`).
+   us-east-1 (`waf.enabled`), the hosted zone (`domain.enabled`), the basic auth username and
+   password (`basicAuth.enabled`). Both are plain `String` parameters: Amplify does not accept a
+   SecureString there, and it returns the credentials through its own API to anyone who can read the
+   app anyway.
 
 ### Why a `deploy-prod` branch
 

@@ -8,8 +8,6 @@ applications:
           commands:
             - nvm install "$(cat .node-version)" && nvm use "$(cat .node-version)"
             - corepack enable
-            # Amplify reads .npmrc to find runtime deps at the repo root; local installs stay isolated
-            - echo 'node-linker=hoisted' > .npmrc
             - pnpm install --frozen-lockfile --config.node-linker=hoisted
         build:
           commands:
@@ -33,8 +31,6 @@ applications:
           commands:
             - nvm install "$(cat .node-version)" && nvm use "$(cat .node-version)"
             - corepack enable
-            # Amplify reads .npmrc to find runtime deps at the repo root; local installs stay isolated
-            - echo 'node-linker=hoisted' > .npmrc
             - pnpm install --frozen-lockfile --config.node-linker=hoisted
         build:
           commands:

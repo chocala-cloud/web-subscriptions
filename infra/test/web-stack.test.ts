@@ -80,6 +80,23 @@ describe('WebStack (dev)', () => {
     });
   });
 
+  it('protects both DEV branches with basic auth, credentials read from SSM at deploy time', () => {
+    expect(parameterDefaults(template)).toEqual(
+      expect.arrayContaining([
+        '/avila-labs/dev/web/dev-user-web-username',
+        '/avila-labs/dev/web/dev-user-web-password',
+      ])
+    );
+    const branches = Object.values(template.findResources('AWS::Amplify::Branch'));
+    expect(branches).toHaveLength(2);
+    for (const branch of branches) {
+      const config = branch.Properties.BasicAuthConfig;
+      expect(config.EnableBasicAuth).toBe(true);
+      expect(config.Username).toHaveProperty('Ref');
+      expect(config.Password).toHaveProperty('Ref');
+    }
+  });
+
   it('owns no Cognito resources (the web client lives in bff-subscriptions)', () => {
     template.resourceCountIs('AWS::Cognito::UserPool', 0);
     template.resourceCountIs('AWS::Cognito::UserPoolClient', 0);
@@ -133,6 +150,12 @@ describe('WebStack (prod)', () => {
       EnableAutoBuild: false,
       Stage: 'PRODUCTION',
     });
+  });
+
+  it('keeps PROD public (no basic auth)', () => {
+    for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
+      expect(branch.Properties.BasicAuthConfig).toBeUndefined();
+    }
   });
 });
 

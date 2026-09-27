@@ -27,7 +27,7 @@ Next.js 15.5 App Router (pinned: Amplify Hosting supports up to 15) + React 19 +
 ## Infrastructure (`infra/`)
 
 - AWS CDK v2 in TypeScript, run with `tsx`. One `WebStack` per account; all account-specific values in `infra/lib/config/environments.ts`.
-- This repo owns no Cognito resources. Optional features are behind flags in `environments.ts`: `domain.enabled`, `webApi.enabled` (proxy `/api/*`), `waf.enabled` (us-east-1 edge stack).
+- This repo owns no Cognito resources. Optional features are behind flags in `environments.ts`: `domain.enabled`, `webApi.enabled` (proxy `/api/*`), `waf.enabled` (us-east-1 edge stack), `basicAuth.enabled` (DEV branches behind username/password).
 - Cross-repo contracts go through SSM Parameter Store (never CloudFormation exports).
 - Naming: SSM `/avila-labs/<env>/<area>/<name>`, secrets `avila-labs/<env|technology>/<name>`.
 - Custom domains (`chocala.cloud`, `dev.chocala.cloud`) are behind `domain.enabled` per environment; hosted zones and Cognito `auth.*` belong to cdk-platform-infra.

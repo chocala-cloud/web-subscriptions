@@ -36,6 +36,13 @@ export interface WebEnvironmentConfig {
     webAclArnParameter: string;
   };
 
+  basicAuth: {
+    enabled: boolean;
+    // Plain String parameters: Amplify returns the credentials through its API anyway
+    usernameParameter: string;
+    passwordParameter: string;
+  };
+
   cookiePrefix: string;
 }
 
@@ -60,6 +67,11 @@ export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
     },
     webApi: { enabled: false, urlParameter: '/avila-labs/dev/bff-subscriptions/api-url' },
     waf: { enabled: false, webAclArnParameter: '/avila-labs/dev/waf/amplify-web-acl-arn' },
+    basicAuth: {
+      enabled: true,
+      usernameParameter: '/avila-labs/dev/web/dev-user-web-username',
+      passwordParameter: '/avila-labs/dev/web/dev-user-web-password',
+    },
     cookiePrefix: 'avl-',
   },
   prod: {
@@ -78,6 +90,11 @@ export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
     },
     webApi: { enabled: false, urlParameter: '/avila-labs/prod/bff-subscriptions/api-url' },
     waf: { enabled: false, webAclArnParameter: '/avila-labs/prod/waf/amplify-web-acl-arn' },
+    basicAuth: {
+      enabled: false,
+      usernameParameter: '/avila-labs/prod/web/prod-user-web-username',
+      passwordParameter: '/avila-labs/prod/web/prod-user-web-password',
+    },
     cookiePrefix: 'avl-',
   },
 };

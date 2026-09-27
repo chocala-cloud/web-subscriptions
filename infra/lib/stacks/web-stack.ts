@@ -44,6 +44,14 @@ export class WebStack extends Stack {
       this.subscriptions.addDomain({ domainName: `${subscriptionsPrefix}.${zoneName}` });
     }
 
+    if (config.basicAuth.enabled) {
+      const { usernameParameter, passwordParameter } = config.basicAuth;
+      const username = ssm.StringParameter.valueForStringParameter(this, usernameParameter);
+      const password = ssm.StringParameter.valueForStringParameter(this, passwordParameter);
+      this.landing.enableBasicAuth(username, password);
+      this.subscriptions.enableBasicAuth(username, password);
+    }
+
     this.landing.addEnvironment('NEXT_PUBLIC_SUBSCRIPTIONS_URL', this.subscriptions.url);
 
     this.subscriptions
