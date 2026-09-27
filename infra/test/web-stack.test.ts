@@ -179,12 +179,19 @@ describe('custom domains', () => {
     template.hasResourceProperties('AWS::Amplify::Domain', {
       DomainName: 'dev.chocala.cloud',
       SubDomainSettings: [{ BranchName: 'main', Prefix: '' }],
-      CertificateSettings: { CertificateType: 'AMPLIFY_MANAGED' },
     });
     template.hasResourceProperties('AWS::Amplify::Domain', {
       DomainName: 'app.dev.chocala.cloud',
       SubDomainSettings: [{ BranchName: 'main', Prefix: '' }],
     });
+  });
+
+  it('leaves the certificate to Amplify (no CertificateSettings)', () => {
+    const template = synth(withFlags(environments.dev, { domain: true }));
+
+    for (const domain of Object.values(template.findResources('AWS::Amplify::Domain'))) {
+      expect(domain.Properties.CertificateSettings).toBeUndefined();
+    }
   });
 
   it('points app URLs to the custom domains', () => {

@@ -103,7 +103,6 @@ export class AmplifyNextApp extends Construct {
       appId: this.app.attrAppId,
       domainName,
       subDomainSettings,
-      certificateSettings: { certificateType: 'AMPLIFY_MANAGED' },
     });
     this.domain.addDependency(this.branch);
 
