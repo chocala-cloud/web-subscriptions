@@ -48,7 +48,6 @@ export interface WebEnvironmentConfig {
 
 const APP_NAME = 'chocala-web';
 const REPOSITORY = 'https://github.com/avila-labs-dev/web-subscriptions';
-const GITHUB_TOKEN_SECRET = 'avila-labs/github/amplify-access-token';
 
 export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
   dev: {
@@ -57,7 +56,7 @@ export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
     account: '068889454979',
     region: 'eu-west-1',
     repository: REPOSITORY,
-    githubTokenSecretName: GITHUB_TOKEN_SECRET,
+    githubTokenSecretName: 'avila-labs/dev/web-subscriptions/github/amplify-access-token',
     amplify: { branch: 'main', autoBuild: true, stage: 'DEVELOPMENT' },
     domain: {
       enabled: true,
@@ -83,7 +82,7 @@ export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
     account: '792289066708',
     region: 'eu-west-1',
     repository: REPOSITORY,
-    githubTokenSecretName: GITHUB_TOKEN_SECRET,
+    githubTokenSecretName: 'avila-labs/prod/web-subscriptions/github/amplify-access-token',
     amplify: { branch: 'deploy-prod', autoBuild: false, stage: 'PRODUCTION' },
     domain: {
       enabled: true,

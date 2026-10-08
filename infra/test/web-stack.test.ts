@@ -53,7 +53,7 @@ describe('WebStack (dev)', () => {
     const apps = template.findResources('AWS::Amplify::App');
     for (const resource of Object.values(apps)) {
       expect(JSON.stringify(resource.Properties.AccessToken)).toContain(
-        'resolve:secretsmanager:avila-labs/github/amplify-access-token'
+        'resolve:secretsmanager:avila-labs/dev/web-subscriptions/github/amplify-access-token'
       );
     }
   });

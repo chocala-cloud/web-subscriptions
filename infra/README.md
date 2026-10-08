@@ -93,14 +93,18 @@ of the same region don't trigger Amplify's cross-account domain verification.
 The parameters moved from `/avila-labs/<env>/web/...` to `/avila-labs/<env>/web-subscriptions/...`
 (and the ones read from other repos to `cdk-platform-infra/waf/...` and `bff-web/...`).
 
-1. **Before deploying to DEV**: create `/avila-labs/dev/web-subscriptions/basic-auth/username` and
-   `.../password` (`String`, copies of the old values). The deploy fails without them.
+1. **Before deploying**: create `/avila-labs/dev/web-subscriptions/basic-auth/username` and
+   `.../password` (`String`, copies of the old values), and the Amplify token as
+   `avila-labs/<env>/web-subscriptions/github/amplify-access-token` in each account (copy of
+   `avila-labs/github/amplify-access-token`). The deploy fails without them. _Done on 2026-10-08._
 2. Deploy. The CloudFormation-managed `web-subscriptions/<app>/{amplify-app-id,url}` parameters
    replace the old `web/<app>/*` ones automatically (renaming forces a replacement). No other repo
    consumes them yet.
-3. **After the DEV deploy**: delete `/avila-labs/dev/web/dev-user-web-username` and `...-password`.
+3. **After the DEV deploy**: delete `/avila-labs/dev/web/dev-user-web-username` and `...-password`, and
+   the old `avila-labs/github/amplify-access-token` in the dev account (in prod, after the PROD release).
 4. **Before the next PROD release**: the prod deploy role must allow `ssm:GetParameter` on
-   `/avila-labs/prod/web-subscriptions/*` (`deploy-prod.yml` reads the app IDs from there).
+   `/avila-labs/prod/web-subscriptions/*` (`deploy-prod.yml` reads the app IDs from there). _Added on
+   2026-10-08 next to the old `/avila-labs/prod/web/*`, which is removed after the PROD release._
 
 ### Local commands
 
@@ -115,8 +119,8 @@ pnpm --filter @repo/infra deploy:dev
 
 1. **CDK bootstrap**: `cdk bootstrap aws://<account>/eu-west-1`, and also `aws://<account>/us-east-1`
    before enabling `waf.enabled`.
-2. **GitHub token for Amplify** in Secrets Manager, named `avila-labs/github/amplify-access-token`
-   (plain text, one per account). A classic personal access token with scopes `admin:repo_hook` and
+2. **GitHub token for Amplify** in Secrets Manager, named
+   `avila-labs/<env>/web-subscriptions/github/amplify-access-token` (plain text, one per account). A classic personal access token with scopes `admin:repo_hook` and
    `repo` (the repo is private; without `repo` Amplify gets a 404). Ideally owned by a machine account
    with access only to the repos Amplify deploys. On GitHub:
    - the *AWS Amplify* GitHub App for `eu-west-1` installed on the organization, limited to this repo
