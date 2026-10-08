@@ -9,7 +9,7 @@
     "./next": "./next.config.base.ts"
   },
   "devDependencies": {
-    "next": "^15.5.26"
+    "next": "^15.5.27"
   },
   "scripts": {
     "clean": "rm -rf node_modules .turbo"
