@@ -83,8 +83,8 @@ describe('WebStack (dev)', () => {
   it('protects both DEV branches with basic auth, credentials read from SSM at deploy time', () => {
     expect(parameterDefaults(template)).toEqual(
       expect.arrayContaining([
-        '/avila-labs/dev/web/dev-user-web-username',
-        '/avila-labs/dev/web/dev-user-web-password',
+        '/avila-labs/dev/web-subscriptions/basic-auth/username',
+        '/avila-labs/dev/web-subscriptions/basic-auth/password',
       ])
     );
     const branches = Object.values(template.findResources('AWS::Amplify::Branch'));
@@ -97,7 +97,7 @@ describe('WebStack (dev)', () => {
     }
   });
 
-  it('owns no Cognito resources (the web client lives in bff-subscriptions)', () => {
+  it('owns no Cognito resources (the web client lives in bff-web)', () => {
     template.resourceCountIs('AWS::Cognito::UserPool', 0);
     template.resourceCountIs('AWS::Cognito::UserPoolClient', 0);
     expect(JSON.stringify(template.toJSON())).not.toContain('COGNITO_');
@@ -106,10 +106,10 @@ describe('WebStack (dev)', () => {
   it('publishes app IDs and URLs to SSM', () => {
     template.resourceCountIs('AWS::SSM::Parameter', 4);
     for (const name of [
-      '/avila-labs/dev/web/landing/amplify-app-id',
-      '/avila-labs/dev/web/subscriptions/amplify-app-id',
-      '/avila-labs/dev/web/landing/url',
-      '/avila-labs/dev/web/subscriptions/url',
+      '/avila-labs/dev/web-subscriptions/landing/amplify-app-id',
+      '/avila-labs/dev/web-subscriptions/subscriptions/amplify-app-id',
+      '/avila-labs/dev/web-subscriptions/landing/url',
+      '/avila-labs/dev/web-subscriptions/subscriptions/url',
     ]) {
       template.hasResourceProperties('AWS::SSM::Parameter', { Name: name });
     }
@@ -124,10 +124,10 @@ describe('web API proxy', () => {
     expect(JSON.stringify(template.toJSON())).not.toContain('WEB_API_URL');
   });
 
-  it('proxies /api/* to the bff-subscriptions URL read from SSM and exposes it to the SSR', () => {
+  it('proxies /api/* to the bff-web URL read from SSM and exposes it to the SSR', () => {
     const template = synth(withFlags(environments.dev, { webApi: true }));
 
-    expect(parameterDefaults(template)).toContain('/avila-labs/dev/bff-subscriptions/api-url');
+    expect(parameterDefaults(template)).toContain('/avila-labs/dev/bff-web/api-url');
 
     const rules = appByName(template, 'subscriptions-dev')?.Properties.CustomRules;
     expect(rules).toHaveLength(1);
@@ -165,7 +165,7 @@ describe('custom domains', () => {
 
     template.resourceCountIs('AWS::Amplify::Domain', 0);
     const urlParam = template.findResources('AWS::SSM::Parameter', {
-      Properties: { Name: '/avila-labs/dev/web/subscriptions/url' },
+      Properties: { Name: '/avila-labs/dev/web-subscriptions/subscriptions/url' },
     });
     const value = JSON.stringify(urlParam);
     expect(value).toContain('DefaultDomain');
@@ -203,7 +203,7 @@ describe('custom domains', () => {
       ]),
     });
     template.hasResourceProperties('AWS::SSM::Parameter', {
-      Name: '/avila-labs/dev/web/subscriptions/url',
+      Name: '/avila-labs/dev/web-subscriptions/subscriptions/url',
       Value: 'https://app.dev.chocala.cloud',
     });
   });

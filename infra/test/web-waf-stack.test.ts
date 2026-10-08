@@ -32,7 +32,7 @@ describe('WebWafStack', () => {
   it('reads the web ACL ARN from the platform SSM parameter', () => {
     const parameters = template.toJSON().Parameters as Record<string, { Default?: string }>;
     expect(Object.values(parameters).map((p) => p.Default)).toContain(
-      '/avila-labs/dev/waf/amplify-web-acl-arn'
+      '/avila-labs/dev/cdk-platform-infra/waf/amplify-web-acl-arn'
     );
   });
 
