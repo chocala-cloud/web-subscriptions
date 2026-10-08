@@ -13,6 +13,28 @@ describe('theme', () => {
     expect(getTenantTheme()).toBe(baseTheme);
   });
 
+  it('exposes the Chócala palettes used by components', () => {
+    for (const palette of ['primary', 'secondary', 'accent']) {
+      for (const role of [
+        'solid',
+        'contrast',
+        'fg',
+        'muted',
+        'subtle',
+        'emphasized',
+        'focusRing',
+      ]) {
+        expect(baseTheme.token(`colors.${palette}.${role}`), `${palette}.${role}`).toBeDefined();
+      }
+    }
+  });
+
+  it('keeps the brand anchors from the palette', () => {
+    expect(baseTheme.token('colors.minion.400')).toBe('#fde75b');
+    expect(baseTheme.token('colors.denim.600')).toBe('#2e5fa8');
+    expect(baseTheme.token('colors.goggle.400')).toBe('#a7adb2');
+  });
+
   it('has no tenants registered (single brand)', () => {
     expect(availableTenants).toEqual([]);
   });

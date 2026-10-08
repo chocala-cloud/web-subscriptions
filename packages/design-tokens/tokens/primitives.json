@@ -133,6 +133,45 @@
         "900": { "value": "#3b1106", "type": "color" },
         "950": { "value": "#220a04", "type": "color" }
       },
+      "minion": {
+        "50": { "value": "#fffbe6", "type": "color" },
+        "100": { "value": "#fef5b8", "type": "color" },
+        "200": { "value": "#fef099", "type": "color" },
+        "300": { "value": "#fdec7a", "type": "color" },
+        "400": { "value": "#fde75b", "type": "color" },
+        "500": { "value": "#decb50", "type": "color" },
+        "600": { "value": "#c0af45", "type": "color" },
+        "700": { "value": "#a1933a", "type": "color" },
+        "800": { "value": "#82772f", "type": "color" },
+        "900": { "value": "#635b24", "type": "color" },
+        "950": { "value": "#453f19", "type": "color" }
+      },
+      "denim": {
+        "50": { "value": "#d8e1ef", "type": "color" },
+        "100": { "value": "#bccce3", "type": "color" },
+        "200": { "value": "#9fb6d7", "type": "color" },
+        "300": { "value": "#83a0cb", "type": "color" },
+        "400": { "value": "#678ac0", "type": "color" },
+        "500": { "value": "#4a75b4", "type": "color" },
+        "600": { "value": "#2e5fa8", "type": "color" },
+        "700": { "value": "#264e8a", "type": "color" },
+        "800": { "value": "#1e3e6d", "type": "color" },
+        "900": { "value": "#162d4f", "type": "color" },
+        "950": { "value": "#0e1c32", "type": "color" }
+      },
+      "goggle": {
+        "50": { "value": "#eaebed", "type": "color" },
+        "100": { "value": "#d9dcde", "type": "color" },
+        "200": { "value": "#c8cccf", "type": "color" },
+        "300": { "value": "#b8bdc1", "type": "color" },
+        "400": { "value": "#a7adb2", "type": "color" },
+        "500": { "value": "#92979c", "type": "color" },
+        "600": { "value": "#7d8285", "type": "color" },
+        "700": { "value": "#686c6f", "type": "color" },
+        "800": { "value": "#535658", "type": "color" },
+        "900": { "value": "#3e4042", "type": "color" },
+        "950": { "value": "#292b2c", "type": "color" }
+      },
       "white": { "value": "#ffffff", "type": "color" },
       "black": { "value": "#000000", "type": "color" }
     },

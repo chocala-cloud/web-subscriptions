@@ -44,6 +44,9 @@ export interface WebEnvironmentConfig {
   };
 
   cookiePrefix: string;
+
+  // Omitted: the variable is not set and both apps read it as false
+  mockMode?: boolean;
 }
 
 const APP_NAME = 'chocala-web';
@@ -75,6 +78,7 @@ export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
       passwordParameter: '/avila-labs/dev/web-subscriptions/basic-auth/password',
     },
     cookiePrefix: 'avl-',
+    mockMode: false,
   },
   prod: {
     name: APP_NAME,

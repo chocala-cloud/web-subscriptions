@@ -58,6 +58,12 @@ export class WebStack extends Stack {
       .addEnvironment('NEXT_PUBLIC_LANDING_URL', this.landing.url)
       .addEnvironment('COOKIE_PREFIX', config.cookiePrefix);
 
+    if (config.mockMode !== undefined) {
+      for (const app of [this.landing, this.subscriptions]) {
+        app.addEnvironment('NEXT_PUBLIC_MOCK_MODE', String(config.mockMode));
+      }
+    }
+
     if (config.webApi.enabled) {
       const webApiUrl = ssm.StringParameter.valueForStringParameter(
         this,

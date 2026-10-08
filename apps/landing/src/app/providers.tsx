@@ -8,5 +8,5 @@ interface ProvidersProps {
 }
 
 export function Providers({ children }: ProvidersProps) {
-  return <UIProvider>{children}</UIProvider>;
+  return <UIProvider colorMode={{ forcedColorMode: 'light' }}>{children}</UIProvider>;
 }
