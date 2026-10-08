@@ -40,6 +40,7 @@ browser only talks to one origin (no CORS). Server-side (SSR) calls use `WEB_API
 | `waf.enabled` | `false` | Creates `ChocalaWebWaf-<env>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
 | `domain.enabled` | `false` | Custom domains (below) |
 | `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env>/web-subscriptions/basic-auth/username` and `…/password` |
+| `mockMode` | DEV `false`, PROD unset | Sets `NEXT_PUBLIC_MOCK_MODE` on both branches; the apps skip `/api/*` when `true`. Inlined at build: change it in `environments.ts`, deploy, then rebuild the branch (a value edited in the Amplify console is overwritten by the next `cdk deploy`) |
 
 ### Contract with other repos (SSM Parameter Store)
 

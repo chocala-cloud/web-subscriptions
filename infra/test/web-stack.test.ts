@@ -70,14 +70,25 @@ describe('WebStack (dev)', () => {
 
   it('wires app URLs and the cookie prefix into the branches', () => {
     template.hasResourceProperties('AWS::Amplify::Branch', {
-      EnvironmentVariables: [
+      EnvironmentVariables: Match.arrayWith([
         Match.objectLike({ Name: 'NEXT_PUBLIC_LANDING_URL' }),
         { Name: 'COOKIE_PREFIX', Value: 'avl-' },
-      ],
+      ]),
     });
     template.hasResourceProperties('AWS::Amplify::Branch', {
-      EnvironmentVariables: [Match.objectLike({ Name: 'NEXT_PUBLIC_SUBSCRIPTIONS_URL' })],
+      EnvironmentVariables: Match.arrayWith([
+        Match.objectLike({ Name: 'NEXT_PUBLIC_SUBSCRIPTIONS_URL' }),
+      ]),
     });
+  });
+
+  it('sets NEXT_PUBLIC_MOCK_MODE=false on both DEV branches', () => {
+    for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
+      expect(branch.Properties.EnvironmentVariables).toContainEqual({
+        Name: 'NEXT_PUBLIC_MOCK_MODE',
+        Value: 'false',
+      });
+    }
   });
 
   it('protects both DEV branches with basic auth, credentials read from SSM at deploy time', () => {
@@ -156,6 +167,20 @@ describe('WebStack (prod)', () => {
     for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
       expect(branch.Properties.BasicAuthConfig).toBeUndefined();
     }
+  });
+
+  it('does not set NEXT_PUBLIC_MOCK_MODE in PROD', () => {
+    expect(JSON.stringify(template.toJSON())).not.toContain('NEXT_PUBLIC_MOCK_MODE');
+  });
+});
+
+describe('mock mode', () => {
+  it('writes the flag as a string when enabled', () => {
+    const template = synth({ ...environments.dev, mockMode: true });
+
+    template.allResourcesProperties('AWS::Amplify::Branch', {
+      EnvironmentVariables: Match.arrayWith([{ Name: 'NEXT_PUBLIC_MOCK_MODE', Value: 'true' }]),
+    });
   });
 });
 

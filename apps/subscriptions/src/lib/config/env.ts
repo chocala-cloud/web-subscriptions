@@ -12,11 +12,14 @@ export const env = createEnv({
 
     // TODO: make required once bff-web exists
     WEB_API_URL: z.url().optional(),
+
+    NEXT_PUBLIC_MOCK_MODE: z.stringbool().default(false),
   }),
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_LANDING_URL: process.env.NEXT_PUBLIC_LANDING_URL,
     COOKIE_PREFIX: process.env.COOKIE_PREFIX,
     WEB_API_URL: process.env.WEB_API_URL,
+    NEXT_PUBLIC_MOCK_MODE: process.env.NEXT_PUBLIC_MOCK_MODE,
   },
 });

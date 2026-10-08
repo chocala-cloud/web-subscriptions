@@ -45,33 +45,103 @@ export const themeConfig = defineConfig({
     semanticTokens: {
       colors: {
         'bg.canvas': {
-          value: { base: '{colors.white}', _dark: '{colors.gray.950}' },
+          value: { base: '{colors.minion.50}', _dark: '{colors.denim.950}' },
         },
         'bg.surface': {
-          value: { base: '{colors.slate.50}', _dark: '{colors.gray.900}' },
+          value: { base: '{colors.white}', _dark: '{colors.denim.900}' },
         },
         'bg.muted': {
-          value: { base: '{colors.slate.100}', _dark: '{colors.gray.800}' },
+          value: { base: '{colors.goggle.50}', _dark: '{colors.denim.800}' },
         },
 
         'fg.default': {
-          value: { base: '{colors.black}', _dark: '{colors.gray.50}' },
+          value: { base: '{colors.denim.950}', _dark: '{colors.minion.50}' },
         },
         'fg.muted': {
-          value: { base: '{colors.slate.600}', _dark: '{colors.gray.400}' },
+          value: { base: '{colors.goggle.800}', _dark: '{colors.goggle.200}' },
         },
         'fg.subtle': {
-          value: { base: '{colors.slate.400}', _dark: '{colors.gray.500}' },
+          value: { base: '{colors.goggle.600}', _dark: '{colors.goggle.400}' },
         },
 
         'border.default': {
-          value: { base: '{colors.slate.200}', _dark: '{colors.gray.800}' },
+          value: { base: '{colors.goggle.100}', _dark: '{colors.denim.800}' },
         },
         'border.subtle': {
-          value: { base: '{colors.slate.50}', _dark: '{colors.gray.900}' },
+          value: { base: '{colors.goggle.50}', _dark: '{colors.denim.900}' },
         },
         'border.muted': {
-          value: { base: '{colors.slate.100}', _dark: '{colors.gray.700}' },
+          value: { base: '{colors.goggle.100}', _dark: '{colors.denim.700}' },
+        },
+
+        primary: {
+          solid: {
+            value: { base: '{colors.denim.600}', _dark: '{colors.denim.300}' },
+          },
+          contrast: {
+            value: { base: '{colors.white}', _dark: '{colors.denim.950}' },
+          },
+          fg: {
+            value: { base: '{colors.denim.700}', _dark: '{colors.denim.300}' },
+          },
+          muted: {
+            value: { base: '{colors.denim.100}', _dark: '{colors.denim.800}' },
+          },
+          subtle: {
+            value: { base: '{colors.denim.50}', _dark: '{colors.denim.900}' },
+          },
+          emphasized: {
+            value: { base: '{colors.denim.200}', _dark: '{colors.denim.700}' },
+          },
+          focusRing: {
+            value: { base: '{colors.denim.500}', _dark: '{colors.denim.300}' },
+          },
+        },
+        secondary: {
+          solid: {
+            value: { base: '{colors.goggle.700}', _dark: '{colors.goggle.300}' },
+          },
+          contrast: {
+            value: { base: '{colors.white}', _dark: '{colors.denim.950}' },
+          },
+          fg: {
+            value: { base: '{colors.goggle.800}', _dark: '{colors.goggle.200}' },
+          },
+          muted: {
+            value: { base: '{colors.goggle.100}', _dark: '{colors.goggle.800}' },
+          },
+          subtle: {
+            value: { base: '{colors.goggle.50}', _dark: '{colors.goggle.900}' },
+          },
+          emphasized: {
+            value: { base: '{colors.goggle.200}', _dark: '{colors.goggle.700}' },
+          },
+          focusRing: {
+            value: { base: '{colors.goggle.500}', _dark: '{colors.goggle.400}' },
+          },
+        },
+        accent: {
+          solid: {
+            value: { base: '{colors.minion.400}', _dark: '{colors.minion.400}' },
+          },
+          contrast: {
+            value: { base: '{colors.denim.950}', _dark: '{colors.denim.950}' },
+          },
+          fg: {
+            value: { base: '{colors.minion.900}', _dark: '{colors.minion.200}' },
+          },
+          muted: {
+            value: { base: '{colors.minion.100}', _dark: '{colors.minion.900}' },
+          },
+          subtle: {
+            value: { base: '{colors.minion.100}', _dark: '{colors.minion.950}' },
+          },
+          emphasized: {
+            value: { base: '{colors.minion.200}', _dark: '{colors.minion.800}' },
+          },
+          focusRing: {
+            value: { base: '{colors.minion.500}', _dark: '{colors.minion.400}' },
+          },
         },
       },
     },

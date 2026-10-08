@@ -92,8 +92,10 @@ subs. ───┤
 
 ### Apps
 
-- **landing (3000)**: public site (service offering, plans, CTA), static-first and indexable. The
-  sign-up CTA sends the user to subscriptions (`NEXT_PUBLIC_SUBSCRIPTIONS_URL`), where the Cognito flow starts.
+- **landing (3000)**: public site (service offering, plans, CTA), static-first and indexable, always
+  in light mode. Sign in / Sign up link to `<subscriptions>/api/auth/login` (`?screen=signup` for
+  sign-up), where bff-web starts the Cognito managed-login flow; with `NEXT_PUBLIC_MOCK_MODE=true`
+  both go straight to the subscriptions app.
 - **subscriptions (3001)**: authenticated area, not indexed. Authentication (to be implemented) is a
   BFF in the `bff-web` repo: `lambda-auth` runs the OAuth 2.0 flow with the **Cognito Hosted
   UI**, keeps the tokens in DynamoDB and sets the session cookie `__Host-avl-session`. The browser calls

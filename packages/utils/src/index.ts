@@ -1,3 +1,4 @@
+export { type AuthUrls, buildAuthUrls } from './auth/auth-urls';
 export {
   buildCookieName,
   type CookieNameOptions,
