@@ -25,7 +25,7 @@ export interface WebEnvironmentConfig {
   };
 
   webApi: {
-    // Off until the bff-subscriptions repo publishes its URL
+    // Off until the bff-web repo publishes its URL
     enabled: boolean;
     urlParameter: string;
   };
@@ -65,12 +65,15 @@ export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
       subscriptionsPrefix: 'app',
       redirectWww: false,
     },
-    webApi: { enabled: false, urlParameter: '/avila-labs/dev/bff-subscriptions/api-url' },
-    waf: { enabled: false, webAclArnParameter: '/avila-labs/dev/waf/amplify-web-acl-arn' },
+    webApi: { enabled: false, urlParameter: '/avila-labs/dev/bff-web/api-url' },
+    waf: {
+      enabled: false,
+      webAclArnParameter: '/avila-labs/dev/cdk-platform-infra/waf/amplify-web-acl-arn',
+    },
     basicAuth: {
       enabled: true,
-      usernameParameter: '/avila-labs/dev/web/dev-user-web-username',
-      passwordParameter: '/avila-labs/dev/web/dev-user-web-password',
+      usernameParameter: '/avila-labs/dev/web-subscriptions/basic-auth/username',
+      passwordParameter: '/avila-labs/dev/web-subscriptions/basic-auth/password',
     },
     cookiePrefix: 'avl-',
   },
@@ -88,18 +91,21 @@ export const environments: Record<EnvironmentName, WebEnvironmentConfig> = {
       subscriptionsPrefix: 'app',
       redirectWww: true,
     },
-    webApi: { enabled: false, urlParameter: '/avila-labs/prod/bff-subscriptions/api-url' },
-    waf: { enabled: false, webAclArnParameter: '/avila-labs/prod/waf/amplify-web-acl-arn' },
+    webApi: { enabled: false, urlParameter: '/avila-labs/prod/bff-web/api-url' },
+    waf: {
+      enabled: false,
+      webAclArnParameter: '/avila-labs/prod/cdk-platform-infra/waf/amplify-web-acl-arn',
+    },
     basicAuth: {
       enabled: false,
-      usernameParameter: '/avila-labs/prod/web/prod-user-web-username',
-      passwordParameter: '/avila-labs/prod/web/prod-user-web-password',
+      usernameParameter: '/avila-labs/prod/web-subscriptions/basic-auth/username',
+      passwordParameter: '/avila-labs/prod/web-subscriptions/basic-auth/password',
     },
     cookiePrefix: 'avl-',
   },
 };
 
 export const outputParameters = (env: EnvironmentName) => ({
-  amplifyAppId: (app: string) => `/avila-labs/${env}/web/${app}/amplify-app-id`,
-  url: (app: string) => `/avila-labs/${env}/web/${app}/url`,
+  amplifyAppId: (app: string) => `/avila-labs/${env}/web-subscriptions/${app}/amplify-app-id`,
+  url: (app: string) => `/avila-labs/${env}/web-subscriptions/${app}/url`,
 });

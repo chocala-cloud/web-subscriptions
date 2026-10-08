@@ -10,7 +10,7 @@ export const env = createEnv({
 
     COOKIE_PREFIX: z.string().min(1).default('avl-'),
 
-    // TODO: make required once bff-subscriptions exists
+    // TODO: make required once bff-web exists
     WEB_API_URL: z.url().optional(),
   }),
   runtimeEnv: {

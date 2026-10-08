@@ -1,7 +1,7 @@
 # @repo/infra
 
 AWS CDK infrastructure for the web apps (Amplify Hosting apps, the `/api/*` proxy to
-`bff-subscriptions` and the WAF association) and the CI/CD pipelines that deploy them. Workflows live in `.github/workflows/`; the Amplify build spec is
+`bff-web` and the WAF association) and the CI/CD pipelines that deploy them. Workflows live in `.github/workflows/`; the Amplify build spec is
 `amplify.yml` at the repo root.
 
 ## Overview
@@ -29,30 +29,31 @@ included automatically once enabled.
 
 ### Authentication and API (architecture)
 
-This repo owns no Cognito resources. Sign-in is a BFF in the `bff-subscriptions` repo (`lambda-auth`,
+This repo owns no Cognito resources. Sign-in is a BFF in the `bff-web` repo (`lambda-auth`,
 sessions in DynamoDB, cookie `__Host-avl-session`). The subscriptions app reaches it through an Amplify
-reverse-proxy rule: `app.chocala.cloud/api/<*>` → `<bff-subscriptions url>/<*>` (rewrite 200), so the
+reverse-proxy rule: `app.chocala.cloud/api/<*>` → `<bff-web url>/<*>` (rewrite 200), so the
 browser only talks to one origin (no CORS). Server-side (SSR) calls use `WEB_API_URL`.
 
 | Flag | Default | When on |
 |---|---|---|
-| `webApi.enabled` | `false` | Adds the `/api/*` proxy rule and `WEB_API_URL` to subscriptions. Requires the `bff-subscriptions` URL parameter |
+| `webApi.enabled` | `false` | Adds the `/api/*` proxy rule and `WEB_API_URL` to subscriptions. Requires the `bff-web` URL parameter |
 | `waf.enabled` | `false` | Creates `ChocalaWebWaf-<env>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
 | `domain.enabled` | `false` | Custom domains (below) |
-| `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env>/web/<env>-user-web-username` and `…-password` |
+| `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env>/web-subscriptions/basic-auth/username` and `…/password` |
 
 ### Contract with other repos (SSM Parameter Store)
 
 | Direction | Parameter | Owner |
 |---|---|---|
-| Reads | `/avila-labs/<env>/bff-subscriptions/api-url` (when `webApi.enabled`) | bff-subscriptions |
-| Reads, us-east-1 | `/avila-labs/<env>/waf/amplify-web-acl-arn` (when `waf.enabled`) | platform infrastructure |
-| Publishes | `/avila-labs/<env>/web/<app>/amplify-app-id` | this repo |
-| Publishes | `/avila-labs/<env>/web/<app>/url` (bff-subscriptions uses the subscriptions URL for the Cognito callback/logout) | this repo |
+| Reads | `/avila-labs/<env>/bff-web/api-url` (when `webApi.enabled`) | bff-web |
+| Reads, us-east-1 | `/avila-labs/<env>/cdk-platform-infra/waf/amplify-web-acl-arn` (when `waf.enabled`) | cdk-platform-infra |
+| Publishes | `/avila-labs/<env>/web-subscriptions/<app>/amplify-app-id` | this repo |
+| Publishes | `/avila-labs/<env>/web-subscriptions/<app>/url` (bff-web uses the subscriptions URL for the Cognito callback/logout) | this repo |
 
 A stack fails to deploy if a flag is on and the parameter it needs doesn't exist yet.
 
-Naming: SSM parameters `/avila-labs/<env>/<area>/<name>`; secrets `avila-labs/<env|technology>/<name>`
+Naming: SSM parameters `/avila-labs/<env>/<producer-repo>/<service-or-area>/<name>`, where
+`<producer-repo>` is the exact name of the repo that writes the parameter; secrets `avila-labs/<env|technology>/<name>`
 (Secrets Manager names conventionally have no leading slash).
 
 ### Custom domains
@@ -79,13 +80,27 @@ record, and that record is created by the landing app's domain association in th
    domain, SSM parameters.
 2. **this repo**: deploy with `domain.enabled: true` (creates the apex A records).
 3. **platform-infra**: ACM certificate in `us-east-1`, Cognito custom domain `auth.*`.
-4. **bff-subscriptions**: point `lambda-auth` to `auth.*`.
+4. **bff-web**: point `lambda-auth` to `auth.*`.
 
 After the first rollout the order no longer matters.
 
 Not verified yet (only testable on a real deploy): that Amplify configures DNS and certificates
 automatically when the zone is in the same account, and that dev/prod domains in different accounts
 of the same region don't trigger Amplify's cross-account domain verification.
+
+### Migration: SSM paths by producer repo (AVL-2)
+
+The parameters moved from `/avila-labs/<env>/web/...` to `/avila-labs/<env>/web-subscriptions/...`
+(and the ones read from other repos to `cdk-platform-infra/waf/...` and `bff-web/...`).
+
+1. **Before deploying to DEV**: create `/avila-labs/dev/web-subscriptions/basic-auth/username` and
+   `.../password` (`String`, copies of the old values). The deploy fails without them.
+2. Deploy. The CloudFormation-managed `web-subscriptions/<app>/{amplify-app-id,url}` parameters
+   replace the old `web/<app>/*` ones automatically (renaming forces a replacement). No other repo
+   consumes them yet.
+3. **After the DEV deploy**: delete `/avila-labs/dev/web/dev-user-web-username` and `...-password`.
+4. **Before the next PROD release**: the prod deploy role must allow `ssm:GetParameter` on
+   `/avila-labs/prod/web-subscriptions/*` (`deploy-prod.yml` reads the app IDs from there).
 
 ### Local commands
 
@@ -115,11 +130,11 @@ pnpm --filter @repo/infra deploy:dev
    or `...:environment:production` (prod account). Role name:
    `GitHubAvilaLabsDev_WebSubscriptions_Deploy` in dev. Permissions:
    - `sts:AssumeRole` on `arn:aws:iam::<account>:role/cdk-hnb659fds-*` (CDK bootstrap roles)
-   - prod only: `amplify:StartJob`, `amplify:GetJob`, `ssm:GetParameter` on `/avila-labs/prod/web/*`
+   - prod only: `amplify:StartJob`, `amplify:GetJob`, `ssm:GetParameter` on `/avila-labs/prod/web-subscriptions/*`
 4. **First build**: creating the branch from CloudFormation does not start an Amplify job. After the
    first `cdk deploy`, push to the tracked branch or run `aws amplify start-job --job-type RELEASE`
    per app.
-5. **Parameters for enabled flags**: the `bff-subscriptions` URL (`webApi.enabled`), the web ACL ARN in
+5. **Parameters for enabled flags**: the `bff-web` URL (`webApi.enabled`), the web ACL ARN in
    us-east-1 (`waf.enabled`), the hosted zone (`domain.enabled`), the basic auth username and
    password (`basicAuth.enabled`). Both are plain `String` parameters: Amplify does not accept a
    SecureString there, and it returns the credentials through its own API to anyone who can read the

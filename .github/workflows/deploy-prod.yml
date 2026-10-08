@@ -59,7 +59,7 @@ jobs:
         run: |
           JOBS=""
           for APP in $APPS; do
-            APP_ID=$(aws ssm get-parameter --name "/avila-labs/prod/web/$APP/amplify-app-id" \
+            APP_ID=$(aws ssm get-parameter --name "/avila-labs/prod/web-subscriptions/$APP/amplify-app-id" \
               --query 'Parameter.Value' --output text)
             JOB_ID=$(aws amplify start-job \
               --app-id "$APP_ID" \
