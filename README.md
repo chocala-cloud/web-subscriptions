@@ -15,7 +15,7 @@ web-subscriptions/
 │   ├── utils/           # Env validation, error types, cookie naming
 │   ├── types/           # Shared domain types
 │   └── config/          # Shared tsconfig presets + createNextConfig()
-├── infra/               # AWS CDK: Amplify Hosting apps, /api proxy, WAF association (dev/prod accounts)
+├── infra/               # AWS CDK: Amplify Hosting apps, WAF association (dev/prod accounts)
 ├── .github/workflows/   # CI, Deploy DEV (infra), Deploy PROD (infra + release)
 └── amplify.yml          # AWS Amplify Hosting build spec (monorepo)
 ```
@@ -128,7 +128,7 @@ subs. ───┤
 
 | Level | Tool | Location | Command |
 |---|---|---|---|
-| Unit / component | Vitest + Testing Library (jsdom) | `packages/*/src/__tests__/`, `infra/test/` | `pnpm test` |
+| Unit / component | Vitest + Testing Library (jsdom) | `packages/*/src/__tests__/`, `infra/test/` (folders mirror the source) | `pnpm test` |
 | Coverage | v8, **80%** lines/branches/functions/statements | – | `pnpm test:coverage` |
 | E2E | Playwright (Chromium) | `apps/*/e2e/` | `pnpm test:e2e` |
 | Visual | Storybook 10 (+ a11y addon) | `packages/ui/src/components/__stories__/` | `pnpm storybook` |

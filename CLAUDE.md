@@ -20,14 +20,14 @@ Next.js 15.5 App Router (pinned: Amplify Hosting supports up to 15) + React 19 +
 - Server integrations: `IXxxService` interface + class + exported singleton.
 - Cookies: names via `buildCookieName()` → `avl-<name>` / `__Host-avl-<name>` on HTTPS; always httpOnly.
 - Auth: BFF in the `bff-web` repo (Cognito Hosted UI, sessions in DynamoDB, cookie `__Host-avl-session`). This app never handles tokens: the browser calls `/api/*` (Amplify proxy to bff-web) and `src/middleware.ts` only checks the cookie. Next has no routes under `/api`.
-- Tests: `packages/*/src/__tests__/`, import `describe/it/expect` from `vitest`, UI tests use `render` from `./utils/test-utils`. Coverage gate 80%.
+- Tests: `packages/*/src/__tests__/` and `infra/test/`, in folders that mirror the source (`src/components/button.tsx` → `src/__tests__/components/button.test.tsx`). Import `describe/it/expect` from `vitest`; UI tests use `render` from `src/__tests__/test-utils`. Coverage gate 80%.
 - Commits: `feat(TICKET-123) description` (min 10 chars, enforced by husky).
 - Comments only when the code can't be understood without them (non-obvious constraint or workaround), one short line. No JSDoc restating names, no section banners. Rationale goes in the relevant README.
 
 ## Infrastructure (`infra/`)
 
 - AWS CDK v2 in TypeScript, run with `tsx`. One `WebStack` per account; all account-specific values in `infra/lib/config/environments.ts`.
-- This repo owns no Cognito resources. Optional features are behind flags in `environments.ts`: `domain.enabled`, `webApi.enabled` (proxy `/api/*`), `waf.enabled` (us-east-1 WAF stack), `basicAuth.enabled` (DEV branches behind username/password).
+- This repo owns no Cognito resources. Optional features are behind flags in `environments.ts`: `domain.enabled`, `waf.enabled` (us-east-1 WAF stack), `basicAuth.enabled` (DEV branches behind username/password). The `/api/*` proxy to bff-web is not rebuilt yet (it was `webApi.enabled` in the L1 version).
 - Cross-repo contracts go through SSM Parameter Store (never CloudFormation exports).
 - Naming: SSM `/avila-labs/<env>/<producer-repo>/<service-or-area>/<name>` (exact name of the repo that writes it), secrets `avila-labs/<env|technology>/<name>`.
 - Custom domains (`chocala.cloud`, `dev.chocala.cloud`) are behind `domain.enabled` per environment; hosted zones and Cognito `auth.*` belong to cdk-platform-infra.

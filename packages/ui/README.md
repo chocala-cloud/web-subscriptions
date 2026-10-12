@@ -64,5 +64,6 @@ pnpm --filter @repo/ui storybook      # http://localhost:6006
 
 Conventions:
 - One component per file in `src/components/`, exported from `src/index.ts`.
-- Tests in `src/__tests__/`, rendered with `render` from `./utils/test-utils` (wraps `UIProvider`).
+- Tests in `src/__tests__/`, in folders that mirror `src/` (`__tests__/components/button.test.tsx`), rendered
+  with `render` from `src/__tests__/test-utils` (wraps `UIProvider`).
 - Stories in `src/components/__stories__/`.
