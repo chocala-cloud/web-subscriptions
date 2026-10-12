@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCookieName } from '../cookies/cookie-name';
+import { buildCookieName } from '../../cookies/cookie-name';
 
 describe('buildCookieName', () => {
   it('adds the organization prefix', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { baseTheme } from '../theme/base-theme';
-import { availableTenants, getTenantTheme } from '../theme/tenant-themes';
+import { baseTheme } from '../../theme/base-theme';
+import { availableTenants, getTenantTheme } from '../../theme/tenant-themes';
 
 describe('theme', () => {
   it('builds the base theme from design tokens', () => {

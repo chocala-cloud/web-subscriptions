@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAuthUrls } from '../auth/auth-urls';
+import { buildAuthUrls } from '../../auth/auth-urls';
 
 describe('buildAuthUrls', () => {
   it('points to the BFF login on the subscriptions origin', () => {

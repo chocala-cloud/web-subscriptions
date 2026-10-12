@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Button } from '../components/button';
-import { render } from './utils/test-utils';
+import { Button } from '../../components/button';
+import { render } from '../test-utils';
 
 describe('Button', () => {
   it('should render with text content', () => {
