@@ -55,7 +55,7 @@ the L1 version had it behind `webApi.enabled` (off); it comes back once `bff-web
 |---|---|---|
 | `waf.enabled` | `false` | Creates `ChocalaWebWaf-<slug>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
 | `domain.enabled` | `true` | Custom domains (below) |
-| `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env>/web-subscriptions/basic-auth/username` and `…/password` |
+| `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env-slug>/web-subscriptions/basic-auth/username` and `…/password` |
 | `mockMode` | DEV `false`, PROD unset | Sets `NEXT_PUBLIC_MOCK_MODE` on both branches; the apps skip `/api/*` when `true`. Inlined at build: change it in `environments.ts`, deploy, then rebuild the branch (a value edited in the Amplify console is overwritten by the next `cdk deploy`) |
 
 ### Contract with other repos (SSM Parameter Store)
@@ -68,8 +68,8 @@ the L1 version had it behind `webApi.enabled` (off); it comes back once `bff-web
 
 A stack fails to deploy if a flag is on and the parameter it needs doesn't exist yet.
 
-Naming: SSM parameters `/avila-labs/<env>/<producer-repo>/<service-or-area>/<name>`, where
-`<producer-repo>` is the exact name of the repo that writes the parameter; secrets `avila-labs/<env|technology>/<name>`
+Naming: SSM parameters `/avila-labs/<env-slug>/<producer-repo>/<service-or-area>/<name>`, where
+`<producer-repo>` is the exact name of the repo that writes the parameter; secrets `avila-labs/<env-slug|technology>/<name>`
 (Secrets Manager names conventionally have no leading slash).
 
 ### Custom domains
@@ -151,7 +151,7 @@ pnpm --filter @repo/infra deploy:dev
 1. **CDK bootstrap**: `cdk bootstrap aws://<account>/eu-west-1`, and also `aws://<account>/us-east-1`
    before enabling `waf.enabled`.
 2. **GitHub token for Amplify** in Secrets Manager, named
-   `avila-labs/<env>/web-subscriptions/github/amplify-access-token` (plain text, one per account). A classic personal access token with scopes `admin:repo_hook` and
+   `avila-labs/<env-slug>/web-subscriptions/github/amplify-access-token` (plain text, one per account). A classic personal access token with scopes `admin:repo_hook` and
    `repo` (the repo is private; without `repo` Amplify gets a 404). Ideally owned by a machine account
    with access only to the repos Amplify deploys. On GitHub:
    - the *AWS Amplify* GitHub App for `eu-west-1` installed on the organization, limited to this repo
