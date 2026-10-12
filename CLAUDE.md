@@ -21,7 +21,7 @@ Next.js 15.5 App Router (pinned: Amplify Hosting supports up to 15) + React 19 +
 - Cookies: names via `buildCookieName()` → `avl-<name>` / `__Host-avl-<name>` on HTTPS; always httpOnly.
 - Auth: BFF in the `bff-web` repo (Cognito Hosted UI, sessions in DynamoDB, cookie `__Host-avl-session`). This app never handles tokens: the browser calls `/api/*` (Amplify proxy to bff-web) and `src/middleware.ts` only checks the cookie. Next has no routes under `/api`.
 - Tests: `packages/*/src/__tests__/` and `infra/test/`, in folders that mirror the source (`src/components/button.tsx` → `src/__tests__/components/button.test.tsx`). Import `describe/it/expect` from `vitest`; UI tests use `render` from `src/__tests__/test-utils`. Coverage gate 80%.
-- Commits: `feat(TICKET-123) description` (min 10 chars, enforced by husky).
+- Commits and branches: `.claude/rules/git.md` (`type(AVL-123): Title in sentence case`, branches `type/AVL-123-short-ref`; min 10 chars enforced by husky).
 - Comments only when the code can't be understood without them (non-obvious constraint or workaround), one short line. No JSDoc restating names, no section banners. Rationale goes in the relevant README.
 
 ## Infrastructure (`infra/`)
