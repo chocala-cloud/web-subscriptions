@@ -1,13 +1,10 @@
 {
   "name": "@repo/infra",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "AWS CDK infrastructure for the web apps: Amplify Hosting apps, /api proxy and WAF association",
+  "description": "AWS CDK infrastructure for the web apps",
   "scripts": {
-    "cdk": "cdk",
-    "synth": "cdk synth --quiet",
-    "diff:dev": "cdk diff 'ChocalaWeb*-dev'",
-    "deploy:dev": "cdk deploy 'ChocalaWeb*-dev'",
+    "clean": "rm -rf cdk.out .turbo node_modules coverage",
     "lint": "biome check .",
     "format": "biome format .",
     "format:write": "biome check --write .",
@@ -15,17 +12,21 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "clean": "rm -rf cdk.out .turbo node_modules coverage",
-    "diff:prod": "cdk diff 'ChocalaWeb*-prod'",
-    "deploy:prod": "cdk deploy 'ChocalaWeb*-prod'"
-  },
-  "dependencies": {
-    "aws-cdk-lib": "^2.270.0",
-    "constructs": "^10.8.1"
+    "cdk": "cdk",
+    "synth": "cdk synth --quiet",
+    "diff:dev": "cdk diff 'ChocalaWeb*-development'",
+    "deploy:dev": "cdk deploy 'ChocalaWeb*-development'",
+    "diff:prod": "cdk diff 'ChocalaWeb*-production'",
+    "deploy:prod": "cdk deploy 'ChocalaWeb*-production'"
   },
   "devDependencies": {
     "aws-cdk": "^2.1142.0",
     "tsx": "^4.23.15",
-    "typescript": "^6.0.3"
+    "typescript": "~7.0.2"
+  },
+  "dependencies": {
+    "@aws-cdk/aws-amplify-alpha": "2.270.0-alpha.0",
+    "aws-cdk-lib": "2.270.0",
+    "constructs": "^10.8.1"
   }
 }

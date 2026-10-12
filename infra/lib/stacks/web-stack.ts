@@ -1,97 +1,176 @@
-import { CfnOutput, Stack, type StackProps, Tags } from 'aws-cdk-lib';
-import * as ssm from 'aws-cdk-lib/aws-ssm';
+import { App, BasicAuth, type Branch, Platform, RedirectStatus } from '@aws-cdk/aws-amplify-alpha';
+import type { CfnBranch } from 'aws-cdk-lib/aws-amplify';
+import { StringParameter } from 'aws-cdk-lib/aws-ssm';
+import { CfnOutput, SecretValue, Stack, type StackProps, Tags } from 'aws-cdk-lib/core';
 import type { Construct } from 'constructs';
-import { outputParameters, type WebEnvironmentConfig } from '../config/environments';
-import { AmplifyNextApp } from '../constructs/amplify-next-app';
+
+import { type EnvironmentConfig, getEnvironmentSlug } from '../config/environments';
+import { GitHubAppSourceCodeProvider } from '../constructs/github-app-source-code-provider';
 
 export interface WebStackProps extends StackProps {
-  config: WebEnvironmentConfig;
+  config: EnvironmentConfig;
+}
+
+export interface NextAmplifyApp {
+  amplifyApp: App;
+  branch: Branch;
+  appName: string;
+  domain?: string;
 }
 
 export class WebStack extends Stack {
-  readonly landing: AmplifyNextApp;
-  readonly subscriptions: AmplifyNextApp;
+  readonly landing: NextAmplifyApp;
+  readonly subscriptions: NextAmplifyApp;
 
-  constructor(scope: Construct, id: string, props: WebStackProps) {
-    super(scope, id, props);
+  constructor(scope: Construct, id: string, webStackProps: WebStackProps) {
+    super(scope, id, webStackProps);
+    const { config } = webStackProps;
+    const landingConstructId = `${config.name}-landing`;
+    const landingAppName = `${config.name}-landing-${getEnvironmentSlug(config.env)}`;
+    const subscriptionConstructId = `${config.name}-subscriptions`;
+    const subscriptionAppName = `${config.name}-subscriptions-${getEnvironmentSlug(config.env)}`;
 
-    const { config } = props;
-    const shared = {
-      repository: config.repository,
-      githubTokenSecretName: config.githubTokenSecretName,
-      branch: {
-        name: config.amplify.branch,
-        autoBuild: config.amplify.autoBuild,
-        stage: config.amplify.stage,
-      },
-    };
+    this.landing = this.createAmplifyApp(
+      config,
+      landingConstructId,
+      landingAppName,
+      'apps/landing'
+    );
+    this.subscriptions = this.createAmplifyApp(
+      config,
+      subscriptionConstructId,
+      subscriptionAppName,
+      'apps/subscriptions'
+    );
 
-    this.landing = new AmplifyNextApp(this, 'Landing', {
-      ...shared,
-      appName: `landing-${config.envName}`,
-      appRoot: 'apps/landing',
-    });
+    this.registerDomain(config);
 
-    this.subscriptions = new AmplifyNextApp(this, 'Subscriptions', {
-      ...shared,
-      appName: `subscriptions-${config.envName}`,
-      appRoot: 'apps/subscriptions',
-    });
+    const landingUrl =
+      config.domain.enabled && this.landing.domain !== undefined
+        ? this.landing.domain
+        : `https://${config.amplify.branch}.${this.landing.amplifyApp.defaultDomain}`;
+    const subscriptionUrl =
+      config.domain.enabled && this.subscriptions.domain !== undefined
+        ? this.subscriptions.domain
+        : `https://${config.amplify.branch}.${this.subscriptions.amplifyApp.defaultDomain}`;
 
-    if (config.domain.enabled) {
-      const { zoneName, subscriptionsPrefix, redirectWww } = config.domain;
-      this.landing.addDomain({ domainName: zoneName, redirectWww });
-      this.subscriptions.addDomain({ domainName: `${subscriptionsPrefix}.${zoneName}` });
-    }
-
-    if (config.basicAuth.enabled) {
-      const { usernameParameter, passwordParameter } = config.basicAuth;
-      const username = ssm.StringParameter.valueForStringParameter(this, usernameParameter);
-      const password = ssm.StringParameter.valueForStringParameter(this, passwordParameter);
-      this.landing.enableBasicAuth(username, password);
-      this.subscriptions.enableBasicAuth(username, password);
-    }
-
-    this.landing.addEnvironment('NEXT_PUBLIC_SUBSCRIPTIONS_URL', this.subscriptions.url);
-
-    this.subscriptions
-      .addEnvironment('NEXT_PUBLIC_LANDING_URL', this.landing.url)
+    this.landing.branch.addEnvironment('NEXT_PUBLIC_SUBSCRIPTIONS_URL', subscriptionUrl);
+    this.subscriptions.branch
+      .addEnvironment('NEXT_PUBLIC_LANDING_URL', landingUrl)
       .addEnvironment('COOKIE_PREFIX', config.cookiePrefix);
 
-    if (config.mockMode !== undefined) {
-      for (const app of [this.landing, this.subscriptions]) {
-        app.addEnvironment('NEXT_PUBLIC_MOCK_MODE', String(config.mockMode));
-      }
-    }
-
-    if (config.webApi.enabled) {
-      const webApiUrl = ssm.StringParameter.valueForStringParameter(
-        this,
-        config.webApi.urlParameter
-      );
-      this.subscriptions
-        .addRewrite({ source: '/api/<*>', target: `${webApiUrl}/<*>`, status: '200' })
-        .addEnvironment('WEB_API_URL', webApiUrl);
-    }
-
-    const params = outputParameters(config.envName);
-    const apps = { landing: this.landing, subscriptions: this.subscriptions };
-
-    for (const [name, app] of Object.entries(apps)) {
-      new ssm.StringParameter(this, `${app.node.id}AppIdParam`, {
-        parameterName: params.amplifyAppId(name),
-        stringValue: app.app.attrAppId,
-      });
-      new ssm.StringParameter(this, `${app.node.id}UrlParam`, {
-        parameterName: params.url(name),
-        stringValue: app.url,
-      });
-      new CfnOutput(this, `${app.node.id}Url`, { value: app.url });
-      new CfnOutput(this, `${app.node.id}AppId`, { value: app.app.attrAppId });
-    }
+    this.configParamsAndCfnOutputs(
+      config,
+      landingAppName,
+      this.landing.amplifyApp.appId,
+      landingUrl
+    );
+    this.configParamsAndCfnOutputs(
+      config,
+      subscriptionAppName,
+      this.subscriptions.amplifyApp.appId,
+      subscriptionUrl
+    );
 
     Tags.of(this).add('Project', config.name);
-    Tags.of(this).add('Environment', config.envName);
+    Tags.of(this).add('Environment', config.env);
     Tags.of(this).add('ManagedBy', 'cdk');
+  }
+
+  private createAmplifyApp(
+    environmentConfig: EnvironmentConfig,
+    appConstructId: string,
+    appName: string,
+    appRoot: string
+  ): NextAmplifyApp {
+    const amplifyApp = new App(this, `${appConstructId}`, {
+      appName: `${appName}`,
+      platform: Platform.WEB_COMPUTE,
+      sourceCodeProvider: new GitHubAppSourceCodeProvider(
+        `https://github.com/${environmentConfig.repositoryOwner}/${environmentConfig.repository}`,
+        SecretValue.secretsManager(environmentConfig.githubToken)
+      ),
+      environmentVariables: {
+        AMPLIFY_MONOREPO_APP_ROOT: `${appRoot}`,
+      },
+    });
+
+    const branch = amplifyApp.addBranch(environmentConfig.amplify.branch, {
+      autoBuild: environmentConfig.amplify.autoBuild,
+      stage: environmentConfig.amplify.stage,
+      basicAuth: environmentConfig.basicAuth.enabled
+        ? BasicAuth.fromCredentials(
+            StringParameter.valueForStringParameter(
+              this,
+              environmentConfig.basicAuth.usernameParameter || ''
+            ),
+            SecretValue.unsafePlainText(
+              StringParameter.valueForStringParameter(
+                this,
+                environmentConfig.basicAuth.passwordParameter || ''
+              )
+            )
+          )
+        : undefined,
+      pullRequestPreview: false,
+    });
+    // The alpha has no `framework` prop
+    (branch.node.defaultChild as CfnBranch).framework = 'Next.js - SSR';
+
+    if (environmentConfig.mockMode !== undefined) {
+      branch.addEnvironment('NEXT_PUBLIC_MOCK_MODE', String(environmentConfig.mockMode));
+    }
+
+    return { amplifyApp, branch, appName };
+  }
+
+  private registerDomain(environmentConfig: EnvironmentConfig) {
+    if (environmentConfig.domain.enabled) {
+      const landingDomain = this.landing.amplifyApp
+        .addDomain('Domain', { domainName: environmentConfig.domain.zoneName })
+        .mapRoot(this.landing.branch);
+      this.landing.domain = `https://${environmentConfig.domain.zoneName}`;
+
+      if (environmentConfig.domain.redirectWww) {
+        landingDomain.mapSubDomain(this.landing.branch, 'www');
+        this.landing.amplifyApp.addCustomRule({
+          source: `https://www.${environmentConfig.domain.zoneName}`,
+          target: `https://${environmentConfig.domain.zoneName}`,
+          status: RedirectStatus.PERMANENT_REDIRECT,
+        });
+      }
+
+      this.subscriptions.amplifyApp
+        .addDomain('Domain', {
+          domainName: `${environmentConfig.domain.prefixes.subscriptions}.${environmentConfig.domain.zoneName}`,
+        })
+        .mapRoot(this.subscriptions.branch);
+      this.subscriptions.domain = `https://${environmentConfig.domain.prefixes.subscriptions}.${environmentConfig.domain.zoneName}`;
+    }
+  }
+
+  private configParamsAndCfnOutputs(
+    environmentConfig: EnvironmentConfig,
+    appName: string,
+    appId: string,
+    appUrl: string
+  ) {
+    new StringParameter(this, `${appName}AppIdParam`, {
+      parameterName: `/avila-labs/${getEnvironmentSlug(environmentConfig.env)}/web-subscriptions/${appName}/amplify-app-id`,
+      stringValue: appId,
+    });
+
+    new StringParameter(this, `${appName}UrlParam`, {
+      parameterName: `/avila-labs/${getEnvironmentSlug(environmentConfig.env)}/web-subscriptions/${appName}/url`,
+      stringValue: appUrl,
+    });
+
+    new CfnOutput(this, `${appName}AppId`, {
+      value: appId,
+    });
+
+    new CfnOutput(this, `${appName}Url`, {
+      value: appUrl,
+    });
   }
 }

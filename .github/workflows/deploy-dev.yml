@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  STACKS: ChocalaWeb*-dev
+  STACKS: ChocalaWeb*-development
 
 jobs:
   diff:
