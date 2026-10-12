@@ -33,7 +33,7 @@ jobs:
       contents: write
       id-token: write
     env:
-      STACKS: ChocalaWeb*-prod
+      STACKS: ChocalaWeb*-production
       AMPLIFY_BRANCH: deploy-prod
       APPS: ${{ (inputs.app == '' || inputs.app == 'all') && 'landing subscriptions' || inputs.app }}
     steps:
@@ -59,7 +59,7 @@ jobs:
         run: |
           JOBS=""
           for APP in $APPS; do
-            APP_ID=$(aws ssm get-parameter --name "/avila-labs/prod/web-subscriptions/$APP/amplify-app-id" \
+            APP_ID=$(aws ssm get-parameter --name "/avila-labs/production/web-subscriptions/chocala-web-$APP-production/amplify-app-id" \
               --query 'Parameter.Value' --output text)
             JOB_ID=$(aws amplify start-job \
               --app-id "$APP_ID" \

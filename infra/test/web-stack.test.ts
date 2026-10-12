@@ -1,88 +1,112 @@
-import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
+import { App } from 'aws-cdk-lib/core';
 import { describe, expect, it } from 'vitest';
-import { environments, type WebEnvironmentConfig } from '../lib/config/environments';
+import { type EnvironmentConfig, environments } from '../lib/config/environments';
 import { WebStack } from '../lib/stacks/web-stack';
 
-const synth = (config: WebEnvironmentConfig) => {
+const synth = (config: EnvironmentConfig) => {
   const app = new App();
-  const stack = new WebStack(app, `Test-${config.envName}`, {
+  const stack = new WebStack(app, `Test-${config.env}`, {
     config,
     env: { account: config.account, region: config.region },
   });
   return Template.fromStack(stack);
 };
 
-const withFlags = (
-  config: WebEnvironmentConfig,
-  flags: { domain?: boolean; webApi?: boolean }
-): WebEnvironmentConfig => ({
+const withDomain = (config: EnvironmentConfig, enabled: boolean): EnvironmentConfig => ({
   ...config,
-  domain: { ...config.domain, enabled: flags.domain ?? config.domain.enabled },
-  webApi: { ...config.webApi, enabled: flags.webApi ?? config.webApi.enabled },
+  domain: { ...config.domain, enabled },
 });
+
+const appLogicalId = (template: Template, name: string) => {
+  const [id] = Object.keys(
+    template.findResources('AWS::Amplify::App', { Properties: { Name: name } })
+  );
+  expect(id).toBeDefined();
+  return id;
+};
 
 const appByName = (template: Template, name: string) =>
   Object.values(template.findResources('AWS::Amplify::App', { Properties: { Name: name } }))[0];
+
+const branchVariables = (template: Template, appName: string) => {
+  const appId = appLogicalId(template, appName);
+  const branches = Object.values(template.findResources('AWS::Amplify::Branch')).filter((branch) =>
+    JSON.stringify(branch.Properties.AppId).includes(`"${appId}"`)
+  );
+  expect(branches).toHaveLength(1);
+  return branches[0]?.Properties.EnvironmentVariables;
+};
 
 const parameterDefaults = (template: Template) =>
   Object.values(template.toJSON().Parameters as Record<string, { Default?: string }>).map(
     (p) => p.Default
   );
 
-describe('WebStack (dev)', () => {
-  const template = synth(environments.dev);
+// The alpha references the branch with Fn::GetAtt instead of a literal name
+const branchRef = { 'Fn::GetAtt': [Match.anyValue(), 'BranchName'] };
+
+describe('WebStack (DEVELOPMENT)', () => {
+  const template = synth(environments.DEVELOPMENT);
 
   it('creates one SSR Amplify app per frontend with its monorepo root', () => {
     template.resourceCountIs('AWS::Amplify::App', 2);
 
     for (const [name, root] of [
-      ['landing-dev', 'apps/landing'],
-      ['subscriptions-dev', 'apps/subscriptions'],
+      ['chocala-web-landing-development', 'apps/landing'],
+      ['chocala-web-subscriptions-development', 'apps/subscriptions'],
     ]) {
       template.hasResourceProperties('AWS::Amplify::App', {
         Name: name,
         Platform: 'WEB_COMPUTE',
-        Repository: environments.dev.repository,
+        Repository: 'https://github.com/avila-labs-dev/web-subscriptions',
         EnvironmentVariables: [{ Name: 'AMPLIFY_MONOREPO_APP_ROOT', Value: root }],
       });
     }
   });
 
-  it('never puts the GitHub token in the template (dynamic reference only)', () => {
-    const apps = template.findResources('AWS::Amplify::App');
-    for (const resource of Object.values(apps)) {
-      expect(JSON.stringify(resource.Properties.AccessToken)).toContain(
+  it('connects through the GitHub App token, read from Secrets Manager at deploy time', () => {
+    template.allResourcesProperties('AWS::Amplify::App', { OauthToken: Match.absent() });
+    for (const app of Object.values(template.findResources('AWS::Amplify::App'))) {
+      expect(JSON.stringify(app.Properties.AccessToken)).toContain(
         'resolve:secretsmanager:avila-labs/dev/web-subscriptions/github/amplify-access-token'
       );
     }
   });
 
-  it('enables auto-build on main for DEV', () => {
+  it('creates a service role and an SSR compute role per app (alpha defaults)', () => {
+    template.resourceCountIs('AWS::IAM::Role', 4);
+    template.allResourcesProperties('AWS::Amplify::App', {
+      IAMServiceRole: Match.anyValue(),
+      ComputeRoleArn: Match.anyValue(),
+    });
+  });
+
+  it('auto-builds main as a Next.js SSR branch without PR previews', () => {
     template.resourceCountIs('AWS::Amplify::Branch', 2);
     template.allResourcesProperties('AWS::Amplify::Branch', {
       BranchName: 'main',
       EnableAutoBuild: true,
       Stage: 'DEVELOPMENT',
       Framework: 'Next.js - SSR',
+      EnablePullRequestPreview: false,
     });
   });
 
-  it('wires app URLs and the cookie prefix into the branches', () => {
-    template.hasResourceProperties('AWS::Amplify::Branch', {
-      EnvironmentVariables: Match.arrayWith([
-        Match.objectLike({ Name: 'NEXT_PUBLIC_LANDING_URL' }),
+  it('wires each app to the other one and the cookie prefix into subscriptions', () => {
+    expect(branchVariables(template, 'chocala-web-landing-development')).toContainEqual({
+      Name: 'NEXT_PUBLIC_SUBSCRIPTIONS_URL',
+      Value: 'https://app.dev.chocala.cloud',
+    });
+    expect(branchVariables(template, 'chocala-web-subscriptions-development')).toEqual(
+      expect.arrayContaining([
+        { Name: 'NEXT_PUBLIC_LANDING_URL', Value: 'https://dev.chocala.cloud' },
         { Name: 'COOKIE_PREFIX', Value: 'avl-' },
-      ]),
-    });
-    template.hasResourceProperties('AWS::Amplify::Branch', {
-      EnvironmentVariables: Match.arrayWith([
-        Match.objectLike({ Name: 'NEXT_PUBLIC_SUBSCRIPTIONS_URL' }),
-      ]),
-    });
+      ])
+    );
   });
 
-  it('sets NEXT_PUBLIC_MOCK_MODE=false on both DEV branches', () => {
+  it('sets NEXT_PUBLIC_MOCK_MODE=false on both branches', () => {
     for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
       expect(branch.Properties.EnvironmentVariables).toContainEqual({
         Name: 'NEXT_PUBLIC_MOCK_MODE',
@@ -91,16 +115,14 @@ describe('WebStack (dev)', () => {
     }
   });
 
-  it('protects both DEV branches with basic auth, credentials read from SSM at deploy time', () => {
+  it('protects both branches with basic auth, credentials read from SSM at deploy time', () => {
     expect(parameterDefaults(template)).toEqual(
       expect.arrayContaining([
         '/avila-labs/dev/web-subscriptions/basic-auth/username',
         '/avila-labs/dev/web-subscriptions/basic-auth/password',
       ])
     );
-    const branches = Object.values(template.findResources('AWS::Amplify::Branch'));
-    expect(branches).toHaveLength(2);
-    for (const branch of branches) {
+    for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
       const config = branch.Properties.BasicAuthConfig;
       expect(config.EnableBasicAuth).toBe(true);
       expect(config.Username).toHaveProperty('Ref');
@@ -111,72 +133,106 @@ describe('WebStack (dev)', () => {
   it('owns no Cognito resources (the web client lives in bff-web)', () => {
     template.resourceCountIs('AWS::Cognito::UserPool', 0);
     template.resourceCountIs('AWS::Cognito::UserPoolClient', 0);
-    expect(JSON.stringify(template.toJSON())).not.toContain('COGNITO_');
   });
 
-  it('publishes app IDs and URLs to SSM', () => {
+  it('publishes each app id and URL to SSM and as stack outputs', () => {
     template.resourceCountIs('AWS::SSM::Parameter', 4);
-    for (const name of [
-      '/avila-labs/dev/web-subscriptions/landing/amplify-app-id',
-      '/avila-labs/dev/web-subscriptions/subscriptions/amplify-app-id',
-      '/avila-labs/dev/web-subscriptions/landing/url',
-      '/avila-labs/dev/web-subscriptions/subscriptions/url',
-    ]) {
-      template.hasResourceProperties('AWS::SSM::Parameter', { Name: name });
+
+    for (const [app, url] of [
+      ['landing', 'https://dev.chocala.cloud'],
+      ['subscriptions', 'https://app.dev.chocala.cloud'],
+    ] as const) {
+      const appName = `chocala-web-${app}-development`;
+      const prefix = `/avila-labs/development/web-subscriptions/${appName}`;
+
+      template.hasResourceProperties('AWS::SSM::Parameter', {
+        Name: `${prefix}/amplify-app-id`,
+        Value: { 'Fn::GetAtt': [appLogicalId(template, appName), 'AppId'] },
+      });
+      template.hasResourceProperties('AWS::SSM::Parameter', { Name: `${prefix}/url`, Value: url });
+      expect(Object.values(template.findOutputs('*')).map((o) => o.Value)).toContain(url);
     }
   });
-});
 
-describe('web API proxy', () => {
-  it('has no proxy rule while the web API is disabled', () => {
-    const template = synth(environments.dev);
-
-    expect(appByName(template, 'subscriptions-dev')?.Properties.CustomRules).toBeUndefined();
-    expect(JSON.stringify(template.toJSON())).not.toContain('WEB_API_URL');
-  });
-
-  it('proxies /api/* to the bff-web URL read from SSM and exposes it to the SSR', () => {
-    const template = synth(withFlags(environments.dev, { webApi: true }));
-
-    expect(parameterDefaults(template)).toContain('/avila-labs/dev/bff-web/api-url');
-
-    const rules = appByName(template, 'subscriptions-dev')?.Properties.CustomRules;
-    expect(rules).toHaveLength(1);
-    expect(rules[0]).toMatchObject({ Source: '/api/<*>', Status: '200' });
-    expect(JSON.stringify(rules[0].Target)).toContain('/<*>');
-
-    template.hasResourceProperties('AWS::Amplify::Branch', {
-      EnvironmentVariables: Match.arrayWith([Match.objectLike({ Name: 'WEB_API_URL' })]),
+  it('maps landing to the zone apex and subscriptions to app.<zone>', () => {
+    template.resourceCountIs('AWS::Amplify::Domain', 2);
+    template.hasResourceProperties('AWS::Amplify::Domain', {
+      DomainName: 'dev.chocala.cloud',
+      SubDomainSettings: [{ BranchName: branchRef, Prefix: '' }],
     });
-    expect(appByName(template, 'landing-dev')?.Properties.CustomRules).toBeUndefined();
+    template.hasResourceProperties('AWS::Amplify::Domain', {
+      DomainName: 'app.dev.chocala.cloud',
+      SubDomainSettings: [{ BranchName: branchRef, Prefix: '' }],
+    });
+  });
+
+  it('leaves the certificate to Amplify and adds no www redirect', () => {
+    for (const domain of Object.values(template.findResources('AWS::Amplify::Domain'))) {
+      expect(domain.Properties.CertificateSettings).toBeUndefined();
+    }
+    template.allResourcesProperties('AWS::Amplify::App', { CustomRules: Match.absent() });
   });
 });
 
-describe('WebStack (prod)', () => {
-  const template = synth(environments.prod);
+describe('WebStack (PRODUCTION)', () => {
+  const template = synth(environments.PRODUCTION);
 
   it('builds the dedicated deploy-prod branch with auto-build disabled', () => {
     template.allResourcesProperties('AWS::Amplify::Branch', {
       BranchName: 'deploy-prod',
       EnableAutoBuild: false,
       Stage: 'PRODUCTION',
+      EnablePullRequestPreview: false,
     });
   });
 
-  it('keeps PROD public (no basic auth)', () => {
-    for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
-      expect(branch.Properties.BasicAuthConfig).toBeUndefined();
+  it('reads the PROD GitHub token', () => {
+    for (const app of Object.values(template.findResources('AWS::Amplify::App'))) {
+      expect(JSON.stringify(app.Properties.AccessToken)).toContain(
+        'resolve:secretsmanager:avila-labs/prod/web-subscriptions/github/amplify-access-token'
+      );
     }
   });
 
-  it('does not set NEXT_PUBLIC_MOCK_MODE in PROD', () => {
+  it('keeps PROD public and without the mock flag', () => {
+    for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
+      expect(branch.Properties.BasicAuthConfig).toBeUndefined();
+    }
     expect(JSON.stringify(template.toJSON())).not.toContain('NEXT_PUBLIC_MOCK_MODE');
+  });
+
+  it('publishes the app ids where deploy-prod.yml reads them', () => {
+    for (const app of ['landing', 'subscriptions']) {
+      template.hasResourceProperties('AWS::SSM::Parameter', {
+        Name: `/avila-labs/production/web-subscriptions/chocala-web-${app}-production/amplify-app-id`,
+      });
+    }
+  });
+
+  it('serves www and redirects it to the apex', () => {
+    template.hasResourceProperties('AWS::Amplify::Domain', {
+      DomainName: 'chocala.cloud',
+      SubDomainSettings: [
+        { BranchName: branchRef, Prefix: '' },
+        { BranchName: branchRef, Prefix: 'www' },
+      ],
+    });
+    template.hasResourceProperties('AWS::Amplify::Domain', {
+      DomainName: 'app.chocala.cloud',
+      SubDomainSettings: [{ BranchName: branchRef, Prefix: '' }],
+    });
+    expect(appByName(template, 'chocala-web-landing-production')?.Properties.CustomRules).toEqual([
+      { Source: 'https://www.chocala.cloud', Target: 'https://chocala.cloud', Status: '301' },
+    ]);
+    expect(
+      appByName(template, 'chocala-web-subscriptions-production')?.Properties.CustomRules
+    ).toBeUndefined();
   });
 });
 
 describe('mock mode', () => {
   it('writes the flag as a string when enabled', () => {
-    const template = synth({ ...environments.dev, mockMode: true });
+    const template = synth({ ...environments.DEVELOPMENT, mockMode: true });
 
     template.allResourcesProperties('AWS::Amplify::Branch', {
       EnvironmentVariables: Match.arrayWith([{ Name: 'NEXT_PUBLIC_MOCK_MODE', Value: 'true' }]),
@@ -184,74 +240,22 @@ describe('mock mode', () => {
   });
 });
 
-describe('custom domains', () => {
-  it('uses Amplify default URLs while domains are disabled', () => {
-    const template = synth(withFlags(environments.dev, { domain: false }));
+describe('custom domains disabled', () => {
+  const template = synth(withDomain(environments.DEVELOPMENT, false));
 
+  it('creates no domain associations', () => {
     template.resourceCountIs('AWS::Amplify::Domain', 0);
+  });
+
+  it('falls back to the Amplify default URLs', () => {
     const urlParam = template.findResources('AWS::SSM::Parameter', {
-      Properties: { Name: '/avila-labs/dev/web-subscriptions/subscriptions/url' },
+      Properties: {
+        Name: '/avila-labs/development/web-subscriptions/chocala-web-subscriptions-development/url',
+      },
     });
     const value = JSON.stringify(urlParam);
     expect(value).toContain('DefaultDomain');
+    expect(value).toContain('https://main.');
     expect(value).not.toContain('chocala.cloud');
-  });
-
-  it('maps landing to the zone apex and subscriptions to app.<zone> in DEV', () => {
-    const template = synth(withFlags(environments.dev, { domain: true }));
-
-    template.resourceCountIs('AWS::Amplify::Domain', 2);
-    template.hasResourceProperties('AWS::Amplify::Domain', {
-      DomainName: 'dev.chocala.cloud',
-      SubDomainSettings: [{ BranchName: 'main', Prefix: '' }],
-    });
-    template.hasResourceProperties('AWS::Amplify::Domain', {
-      DomainName: 'app.dev.chocala.cloud',
-      SubDomainSettings: [{ BranchName: 'main', Prefix: '' }],
-    });
-  });
-
-  it('leaves the certificate to Amplify (no CertificateSettings)', () => {
-    const template = synth(withFlags(environments.dev, { domain: true }));
-
-    for (const domain of Object.values(template.findResources('AWS::Amplify::Domain'))) {
-      expect(domain.Properties.CertificateSettings).toBeUndefined();
-    }
-  });
-
-  it('points app URLs to the custom domains', () => {
-    const template = synth(withFlags(environments.dev, { domain: true }));
-
-    template.hasResourceProperties('AWS::Amplify::Branch', {
-      EnvironmentVariables: Match.arrayWith([
-        { Name: 'NEXT_PUBLIC_LANDING_URL', Value: 'https://dev.chocala.cloud' },
-      ]),
-    });
-    template.hasResourceProperties('AWS::SSM::Parameter', {
-      Name: '/avila-labs/dev/web-subscriptions/subscriptions/url',
-      Value: 'https://app.dev.chocala.cloud',
-    });
-  });
-
-  it('serves www and redirects it to the apex in PROD, keeping the proxy on subscriptions', () => {
-    const template = synth(withFlags(environments.prod, { domain: true, webApi: true }));
-
-    template.hasResourceProperties('AWS::Amplify::Domain', {
-      DomainName: 'chocala.cloud',
-      SubDomainSettings: [
-        { BranchName: 'deploy-prod', Prefix: '' },
-        { BranchName: 'deploy-prod', Prefix: 'www' },
-      ],
-    });
-    template.hasResourceProperties('AWS::Amplify::Domain', {
-      DomainName: 'app.chocala.cloud',
-      SubDomainSettings: [{ BranchName: 'deploy-prod', Prefix: '' }],
-    });
-    expect(appByName(template, 'landing-prod')?.Properties.CustomRules).toEqual([
-      { Source: 'https://www.chocala.cloud', Target: 'https://chocala.cloud', Status: '301' },
-    ]);
-    const proxy = appByName(template, 'subscriptions-prod')?.Properties.CustomRules;
-    expect(proxy).toHaveLength(1);
-    expect(proxy[0]).toMatchObject({ Source: '/api/<*>', Status: '200' });
   });
 });
