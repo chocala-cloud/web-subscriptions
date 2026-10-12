@@ -69,19 +69,11 @@ feat(AVL-00000): Add get identity by ID endpoint
 
 With body when the change deserves context:
 ```
-feat(AVL-3) under-construction landing, Chocala palette and mock mode flag
+feat(AVL-3): Add under-construction landing and mock mode flag
 
-The landing announces Chócala is under construction and links Sign in / Sign up to
-the BFF login on the subscriptions origin (Cognito managed login, ADR-003); this
-repo never renders a credential form.
-
-- @repo/utils: buildAuthUrls() builds /api/auth/login (and ?screen=signup);
-  in mock mode both point to the subscriptions root, skipping /api/*
-- NEXT_PUBLIC_MOCK_MODE: mockMode in environments.ts sets it on both Amplify
-  branches (DEV false, PROD unset); both apps parse it with z.stringbool()
-- Minion-inspired palette (minion yellow #fde75b, denim #2e5fa8, goggle gray)
-  as Chakra palettes primary/secondary/accent; text pairs checked for WCAG AA
-- Landing copy in English, forced to light mode until a dark mode is designed
+- Landing links Sign in / Sign up to the BFF login (Cognito managed login)
+- NEXT_PUBLIC_MOCK_MODE skips /api/* so the apps run without the BFF
+- Copy in English, forced to light mode until a dark mode is designed
 ```
 
 ```
