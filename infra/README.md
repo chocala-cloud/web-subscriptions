@@ -192,15 +192,18 @@ Environments (Settings → Environments), each with variables `AWS_REGION` and `
 | `development` | dev | none |
 | `production` | prod | Deployment branches and tags: tags `v*.*.*` and branch `main` (manual runs) |
 
-There is no approval step: required reviewers need GitHub Enterprise for private repositories.
-Pushing a `v*` tag is the release decision, so a tag ruleset limits who can make it:
+The organization is on GitHub Free and the repo is private, so there is no approval step and no
+repository-level protection:
 
-| Ruleset | Target | Rules | Bypass |
-|---|---|---|---|
-| `release-tags` | tags `v*` | Restrict creations, updates and deletions | Repository admin |
+- Required reviewers on an environment need GitHub Enterprise for private repositories.
+- Rulesets (e.g. limiting who can create `v*` tags) and branch protection on `main` need GitHub Pro
+  or Team; the API answers "Upgrade to GitHub Pro or make this repository public".
 
-Recommended branch protection on `main`: require `Lint, format & types`, `Unit tests & coverage`,
-`Build`, `E2E (Playwright)`.
+Pushing a `v*` tag is therefore the release decision, and anyone with write access to the repo can
+make it. The only gates are who has write access and the `production` environment's deployment
+branch policy above. If the plan is upgraded, add a `release-tags` ruleset (tags `v*`, restrict
+creations, updates and deletions, bypass for repository admins) and branch protection on `main`
+requiring `Lint, format & types`, `Unit tests & coverage`, `Build` and `E2E (Playwright)`.
 
 ## Amplify build (`amplify.yml`)
 
