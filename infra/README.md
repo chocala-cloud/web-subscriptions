@@ -1,7 +1,7 @@
 # @repo/infra
 
-AWS CDK infrastructure for the web apps (Amplify Hosting apps, the `/api/*` proxy to
-`bff-web` and the WAF association) and the CI/CD pipelines that deploy them. Workflows live in `.github/workflows/`; the Amplify build spec is
+AWS CDK infrastructure for the web apps (Amplify Hosting apps and the WAF association) and the
+CI/CD pipelines that deploy them. Workflows live in `.github/workflows/`; the Amplify build spec is
 `amplify.yml` at the repo root.
 
 ## Overview
@@ -11,8 +11,8 @@ AWS CDK infrastructure for the web apps (Amplify Hosting apps, the `/api/*` prox
 | Pull request | `ci.yml` | Lint, types, tests, build, CDK synth, E2E |
 | Pull request touching `infra/**` | `deploy-dev.yml` | `cdk diff` against the DEV account (job summary) |
 | Merge to `main` | `ci.yml` + Amplify auto-build | Frontends deployed to **DEV** |
-| Merge to `main` touching `infra/**` | `deploy-dev.yml` | `cdk deploy 'ChocalaWeb*-dev'` |
-| Tag `vX.Y.Z` or manual | `deploy-prod.yml` | CI → move `deploy-prod` branch to the commit → `cdk deploy 'ChocalaWeb*-prod'` → Amplify release (**PROD**) |
+| Merge to `main` touching `infra/**` | `deploy-dev.yml` | `cdk deploy 'ChocalaWeb*-development'` |
+| Tag `vX.Y.Z` or manual | `deploy-prod.yml` | CI → move `deploy-prod` branch to the commit → `cdk deploy 'ChocalaWeb*-production'` → Amplify release (**PROD**) |
 
 ## Stacks
 
@@ -20,25 +20,41 @@ Per AWS account:
 
 | Stack | Region | Contents |
 |---|---|---|
-| `ChocalaWeb-<env>` | eu-west-1 | Amplify apps `landing-<env>` and `subscriptions-<env>` (DEV: `main`, auto-build ON; PROD: `deploy-prod`, auto-build OFF), custom domains, `/api/*` proxy |
-| `ChocalaWebWaf-<env>` | us-east-1 | WAF association for both Amplify apps. Only exists when `waf.enabled` (Amplify only accepts CloudFront-scope web ACLs, which live in us-east-1) |
+| `ChocalaWeb-<slug>` | eu-west-1 | Amplify apps `chocala-web-landing-<slug>` and `chocala-web-subscriptions-<slug>` (DEV: `main`, auto-build ON; PROD: `deploy-prod`, auto-build OFF), custom domains |
+| `ChocalaWebWaf-<slug>` | us-east-1 | WAF association for both Amplify apps. Only exists when `waf.enabled` (Amplify only accepts CloudFront-scope web ACLs, which live in us-east-1) |
 
 Config per environment: `infra/lib/config/environments.ts` (accounts, region, branch, flags, SSM paths).
-The CDK scripts and workflows select stacks with `'ChocalaWeb*-<env>'`, so the WAF stack is
+Environments are `DEVELOPMENT` and `PRODUCTION` (also the Amplify branch stage); `getEnvironmentSlug()`
+lowercases them into the `<slug>` (`development` / `production`) used in stack names, app names and
+the SSM parameters this repo publishes. Parameters and secrets read from elsewhere keep their
+`dev` / `prod` paths.
+
+The CDK scripts and workflows select stacks with `'ChocalaWeb*-<slug>'`, so the WAF stack is
 included automatically once enabled.
+
+### Code
+
+- Amplify resources use the L2 constructs of `@aws-cdk/aws-amplify-alpha`, pinned to the exact
+  version that matches `aws-cdk-lib` (alpha modules have no stable API).
+- `GitHubAppSourceCodeProvider` (`lib/constructs/`) passes the GitHub token as `accessToken`: the
+  alpha's `GitHubSourceCodeProvider` only sends the legacy `oauthToken`.
+- The alpha has no `framework` prop: `Next.js - SSR` is set on the underlying `CfnBranch` (escape
+  hatch). It also enables PR previews by default; they are turned off.
+- With `WEB_COMPUTE`, the alpha creates a service role and an SSR compute role per app.
 
 ### Authentication and API (architecture)
 
 This repo owns no Cognito resources. Sign-in is a BFF in the `bff-web` repo (`lambda-auth`,
-sessions in DynamoDB, cookie `__Host-avl-session`). The subscriptions app reaches it through an Amplify
-reverse-proxy rule: `app.chocala.cloud/api/<*>` → `<bff-web url>/<*>` (rewrite 200), so the
-browser only talks to one origin (no CORS). Server-side (SSR) calls use `WEB_API_URL`.
+sessions in DynamoDB, cookie `__Host-avl-session`). The subscriptions app will reach it through an
+Amplify reverse-proxy rule: `app.chocala.cloud/api/<*>` → `<bff-web url>/<*>` (rewrite 200), so the
+browser only talks to one origin (no CORS), and SSR calls will use `WEB_API_URL`. **Not rebuilt yet**:
+the L1 version had it behind `webApi.enabled` (off); it comes back once `bff-web` publishes
+`/avila-labs/<env>/bff-web/api-url`.
 
 | Flag | Default | When on |
 |---|---|---|
-| `webApi.enabled` | `false` | Adds the `/api/*` proxy rule and `WEB_API_URL` to subscriptions. Requires the `bff-web` URL parameter |
-| `waf.enabled` | `false` | Creates `ChocalaWebWaf-<env>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
-| `domain.enabled` | `false` | Custom domains (below) |
+| `waf.enabled` | `false` | Creates `ChocalaWebWaf-<slug>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
+| `domain.enabled` | `true` | Custom domains (below) |
 | `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env>/web-subscriptions/basic-auth/username` and `…/password` |
 | `mockMode` | DEV `false`, PROD unset | Sets `NEXT_PUBLIC_MOCK_MODE` on both branches; the apps skip `/api/*` when `true`. Inlined at build: change it in `environments.ts`, deploy, then rebuild the branch (a value edited in the Amplify console is overwritten by the next `cdk deploy`) |
 
@@ -46,10 +62,9 @@ browser only talks to one origin (no CORS). Server-side (SSR) calls use `WEB_API
 
 | Direction | Parameter | Owner |
 |---|---|---|
-| Reads | `/avila-labs/<env>/bff-web/api-url` (when `webApi.enabled`) | bff-web |
 | Reads, us-east-1 | `/avila-labs/<env>/cdk-platform-infra/waf/amplify-web-acl-arn` (when `waf.enabled`) | cdk-platform-infra |
-| Publishes | `/avila-labs/<env>/web-subscriptions/<app>/amplify-app-id` | this repo |
-| Publishes | `/avila-labs/<env>/web-subscriptions/<app>/url` (bff-web uses the subscriptions URL for the Cognito callback/logout) | this repo |
+| Publishes | `/avila-labs/<slug>/web-subscriptions/chocala-web-<app>-<slug>/amplify-app-id` (read by `deploy-prod.yml`) | this repo |
+| Publishes | `/avila-labs/<slug>/web-subscriptions/chocala-web-<app>-<slug>/url` (bff-web will use the subscriptions URL for the Cognito callback/logout) | this repo |
 
 A stack fails to deploy if a flag is on and the parameter it needs doesn't exist yet.
 
@@ -65,7 +80,7 @@ Naming: SSM parameters `/avila-labs/<env>/<producer-repo>/<service-or-area>/<nam
 | subscriptions | `https://app.dev.chocala.cloud` | `https://app.chocala.cloud` |
 | Cognito Hosted UI (platform) | `https://auth.dev.chocala.cloud` | `https://auth.chocala.cloud` |
 
-- Controlled by `domain.enabled` per environment in `environments.ts` (off by default). While off,
+- Controlled by `domain.enabled` per environment in `environments.ts` (on in both). While off,
   apps use their Amplify URLs (`https://<branch>.<appId>.amplifyapp.com`) everywhere.
 - When on, the stack creates one Amplify domain association per app (Amplify-managed certificate) and
   every URL (`NEXT_PUBLIC_*`, SSM `.../url`) switches to the custom domain.
@@ -88,6 +103,21 @@ After the first rollout the order no longer matters.
 Not verified yet (only testable on a real deploy): that Amplify configures DNS and certificates
 automatically when the zone is in the same account, and that dev/prod domains in different accounts
 of the same region don't trigger Amplify's cross-account domain verification.
+
+### Migration: rebuild on the Amplify alpha (AVL-4)
+
+Logical IDs and names changed, so the new stacks are deployed from scratch, not updated in place:
+
+1. Destroy `ChocalaWeb-dev` from `main` before merging (`cdk destroy` only finds stacks the current
+   code defines), and `ChocalaWeb-prod` with `aws cloudformation delete-stack` (turn off its
+   termination protection first).
+2. Delete the Amplify records left in each hosted zone (apex/`app`/`www` aliases and the Amplify
+   certificate CNAMEs). Keep NS, SOA, `NS dev.chocala.cloud` in the prod zone and the platform
+   wildcard certificate CNAME.
+3. Wait at least one hour before re-associating the domains (`CNAMEAlreadyExistsException`
+   otherwise), deploy locally, then start the first build of each app.
+4. **Before the first PROD release**: the prod deploy role needs `ssm:GetParameter` on
+   `/avila-labs/production/web-subscriptions/*`, the new path `deploy-prod.yml` reads.
 
 ### Migration: SSM paths by producer repo (AVL-2)
 
@@ -135,13 +165,13 @@ pnpm --filter @repo/infra deploy:dev
    or `...:environment:production` (prod account). Role name:
    `GitHubAvilaLabsDev_WebSubscriptions_Deploy` in dev. Permissions:
    - `sts:AssumeRole` on `arn:aws:iam::<account>:role/cdk-hnb659fds-*` (CDK bootstrap roles)
-   - prod only: `amplify:StartJob`, `amplify:GetJob`, `ssm:GetParameter` on `/avila-labs/prod/web-subscriptions/*`
+   - prod only: `amplify:StartJob`, `amplify:GetJob`, `ssm:GetParameter` on `/avila-labs/production/web-subscriptions/*`
 4. **First build**: creating the branch from CloudFormation does not start an Amplify job. After the
    first `cdk deploy`, push to the tracked branch or run `aws amplify start-job --job-type RELEASE`
    per app.
-5. **Parameters for enabled flags**: the `bff-web` URL (`webApi.enabled`), the web ACL ARN in
-   us-east-1 (`waf.enabled`), the hosted zone (`domain.enabled`), the basic auth username and
-   password (`basicAuth.enabled`). Both are plain `String` parameters: Amplify does not accept a
+5. **Parameters for enabled flags**: the web ACL ARN in us-east-1 (`waf.enabled`), the hosted zone
+   (`domain.enabled`), the basic auth username and password (`basicAuth.enabled`). The basic auth
+   ones are plain `String` parameters: Amplify does not accept a
    SecureString there, and it returns the credentials through its own API to anyone who can read the
    app anyway.
 
