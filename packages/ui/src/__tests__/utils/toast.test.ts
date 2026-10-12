@@ -8,7 +8,7 @@ import {
   showSuccessToast,
   showWarningToast,
   toaster,
-} from '../utils/toast';
+} from '../../utils/toast';
 
 describe('toast helpers', () => {
   afterEach(() => {

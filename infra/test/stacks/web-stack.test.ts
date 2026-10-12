@@ -1,8 +1,8 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { App } from 'aws-cdk-lib/core';
 import { describe, expect, it } from 'vitest';
-import { type EnvironmentConfig, environments } from '../lib/config/environments';
-import { WebStack } from '../lib/stacks/web-stack';
+import { type EnvironmentConfig, environments } from '../../lib/config/environments';
+import { WebStack } from '../../lib/stacks/web-stack';
 
 const synth = (config: EnvironmentConfig) => {
   const app = new App();

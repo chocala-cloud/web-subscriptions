@@ -1,6 +1,6 @@
 import { type RenderOptions, type RenderResult, render } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
-import { UIProvider } from '../../providers/ui-provider';
+import { UIProvider } from '../providers/ui-provider';
 
 function renderWithProviders(
   ui: ReactElement,

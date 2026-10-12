@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { createEnv } from '../env/create-env';
-import { ConfigurationError } from '../errors/app-error';
+import { createEnv } from '../../env/create-env';
+import { ConfigurationError } from '../../errors/app-error';
 
 const schema = z.object({
   APP_URL: z.url(),

@@ -5,8 +5,8 @@ import {
   ConfigurationError,
   isAppError,
   isBackendErrorPayload,
-} from '../errors/app-error';
-import { ErrorMapper, errorMapper } from '../errors/error-mapper';
+} from '../../errors/app-error';
+import { ErrorMapper, errorMapper } from '../../errors/error-mapper';
 
 describe('AppError hierarchy', () => {
   it('keeps prototype chain for subclasses', () => {

@@ -1,15 +1,15 @@
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { Alert } from '../components/alert';
-import { Card, CardBody, CardFooter, CardHeader } from '../components/card';
-import { ColorModeToggle } from '../components/color-mode-toggle';
-import { Header } from '../components/header';
-import { CheckIcon } from '../components/icons';
-import { Input } from '../components/input';
-import { HStack, PageContainer, ResponsiveGrid, Section, VStack } from '../components/layout';
-import { ScrollableBox } from '../components/scrollable-box';
-import { Tooltip } from '../components/ui/tooltip';
-import { render, screen } from './utils/test-utils';
+import { Alert } from '../../components/alert';
+import { Card, CardBody, CardFooter, CardHeader } from '../../components/card';
+import { ColorModeToggle } from '../../components/color-mode-toggle';
+import { Header } from '../../components/header';
+import { CheckIcon } from '../../components/icons';
+import { Input } from '../../components/input';
+import { HStack, PageContainer, ResponsiveGrid, Section, VStack } from '../../components/layout';
+import { ScrollableBox } from '../../components/scrollable-box';
+import { Tooltip } from '../../components/ui/tooltip';
+import { render, screen } from '../test-utils';
 
 describe('Alert', () => {
   it('renders the message with the error icon', () => {

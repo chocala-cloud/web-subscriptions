@@ -1,9 +1,9 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { App } from 'aws-cdk-lib/core';
 import { describe, expect, it } from 'vitest';
-import { type EnvironmentConfig, environments } from '../lib/config/environments';
-import { WebStack } from '../lib/stacks/web-stack';
-import { WebWafStack } from '../lib/stacks/web-waf-stack';
+import { type EnvironmentConfig, environments } from '../../lib/config/environments';
+import { WebStack } from '../../lib/stacks/web-stack';
+import { WebWafStack } from '../../lib/stacks/web-waf-stack';
 
 const withWaf = (config: EnvironmentConfig): EnvironmentConfig => ({
   ...config,

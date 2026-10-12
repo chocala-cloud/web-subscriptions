@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Card } from '../components/card';
-import { render } from './utils/test-utils';
+import { Card } from '../../components/card';
+import { render } from '../test-utils';
 
 describe('Card', () => {
   it('should render children', () => {
