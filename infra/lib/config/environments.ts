@@ -52,7 +52,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
     region: 'eu-west-1',
     repositoryOwner: REPOSITORY_OWNER,
     repository: REPOSITORY,
-    githubToken: 'avila-labs/dev/web-subscriptions/github/amplify-access-token',
+    githubToken: `avila-labs/development/web-subscriptions/github/amplify-access-token`,
     amplify: { branch: 'main', autoBuild: true, stage: 'DEVELOPMENT' },
     domain: {
       enabled: true,
@@ -64,12 +64,12 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
     },
     waf: {
       enabled: false,
-      webAclArnParameter: '/avila-labs/dev/cdk-platform-infra/waf/amplify-web-acl-arn',
+      webAclArnParameter: '/avila-labs/development/cdk-platform-infra/waf/amplify-web-acl-arn',
     },
     basicAuth: {
       enabled: true,
-      usernameParameter: '/avila-labs/dev/web-subscriptions/basic-auth/username',
-      passwordParameter: '/avila-labs/dev/web-subscriptions/basic-auth/password',
+      usernameParameter: '/avila-labs/development/web-subscriptions/basic-auth/username',
+      passwordParameter: '/avila-labs/development/web-subscriptions/basic-auth/password',
     },
     cookiePrefix: 'avl-',
     mockMode: false,
@@ -81,7 +81,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
     region: 'eu-west-1',
     repositoryOwner: REPOSITORY_OWNER,
     repository: REPOSITORY,
-    githubToken: 'avila-labs/prod/web-subscriptions/github/amplify-access-token',
+    githubToken: 'avila-labs/production/web-subscriptions/github/amplify-access-token',
     amplify: { branch: 'deploy-prod', autoBuild: false, stage: 'PRODUCTION' },
     domain: {
       enabled: true,
@@ -93,7 +93,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
     },
     waf: {
       enabled: false,
-      webAclArnParameter: '/avila-labs/prod/cdk-platform-infra/waf/amplify-web-acl-arn',
+      webAclArnParameter: '/avila-labs/production/cdk-platform-infra/waf/amplify-web-acl-arn',
     },
     basicAuth: {
       enabled: false,

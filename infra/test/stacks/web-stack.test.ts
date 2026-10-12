@@ -69,7 +69,7 @@ describe('WebStack (DEVELOPMENT)', () => {
     template.allResourcesProperties('AWS::Amplify::App', { OauthToken: Match.absent() });
     for (const app of Object.values(template.findResources('AWS::Amplify::App'))) {
       expect(JSON.stringify(app.Properties.AccessToken)).toContain(
-        'resolve:secretsmanager:avila-labs/dev/web-subscriptions/github/amplify-access-token'
+        'resolve:secretsmanager:avila-labs/development/web-subscriptions/github/amplify-access-token'
       );
     }
   });
@@ -118,8 +118,8 @@ describe('WebStack (DEVELOPMENT)', () => {
   it('protects both branches with basic auth, credentials read from SSM at deploy time', () => {
     expect(parameterDefaults(template)).toEqual(
       expect.arrayContaining([
-        '/avila-labs/dev/web-subscriptions/basic-auth/username',
-        '/avila-labs/dev/web-subscriptions/basic-auth/password',
+        '/avila-labs/development/web-subscriptions/basic-auth/username',
+        '/avila-labs/development/web-subscriptions/basic-auth/password',
       ])
     );
     for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
@@ -189,7 +189,7 @@ describe('WebStack (PRODUCTION)', () => {
   it('reads the PROD GitHub token', () => {
     for (const app of Object.values(template.findResources('AWS::Amplify::App'))) {
       expect(JSON.stringify(app.Properties.AccessToken)).toContain(
-        'resolve:secretsmanager:avila-labs/prod/web-subscriptions/github/amplify-access-token'
+        'resolve:secretsmanager:avila-labs/production/web-subscriptions/github/amplify-access-token'
       );
     }
   });

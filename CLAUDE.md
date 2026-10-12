@@ -29,7 +29,7 @@ Next.js 15.5 App Router (pinned: Amplify Hosting supports up to 15) + React 19 +
 - AWS CDK v2 in TypeScript, run with `tsx`. One `WebStack` per account; all account-specific values in `infra/lib/config/environments.ts`.
 - This repo owns no Cognito resources. Optional features are behind flags in `environments.ts`: `domain.enabled`, `waf.enabled` (us-east-1 WAF stack), `basicAuth.enabled` (DEV branches behind username/password). The `/api/*` proxy to bff-web is not rebuilt yet (it was `webApi.enabled` in the L1 version).
 - Cross-repo contracts go through SSM Parameter Store (never CloudFormation exports).
-- Naming: SSM `/avila-labs/<env>/<producer-repo>/<service-or-area>/<name>` (exact name of the repo that writes it), secrets `avila-labs/<env|technology>/<name>`.
+- Naming: SSM `/avila-labs/<env-slug>/<producer-repo>/<service-or-area>/<name>` (exact name of the repo that writes it), secrets `avila-labs/<env|technology>/<name>`.
 - Custom domains (`chocala.cloud`, `dev.chocala.cloud`) are behind `domain.enabled` per environment; hosted zones and Cognito `auth.*` belong to cdk-platform-infra.
 - Local AWS access: SSO profiles `avila-labs-dev` (default via `.envrc`/direnv) and `avila-labs-prod` (always explicit `--profile`), region `eu-west-1`. Never add access keys.
 - No secrets in Amplify environment variables. Every infra change needs a test in `infra/test/` (assertions on the template).
