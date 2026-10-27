@@ -59,6 +59,8 @@ export class WebStack extends Stack {
       .addEnvironment('NEXT_PUBLIC_LANDING_URL', landingUrl)
       .addEnvironment('COOKIE_PREFIX', config.cookiePrefix);
 
+    this.registerWebApi(config);
+
     this.configParamsAndCfnOutputs(
       config,
       landingAppName,
@@ -146,6 +148,21 @@ export class WebStack extends Stack {
         })
         .mapRoot(this.subscriptions.branch);
       this.subscriptions.domain = `https://${environmentConfig.domain.prefixes.subscriptions}.${environmentConfig.domain.zoneName}`;
+    }
+  }
+
+  private registerWebApi(environmentConfig: EnvironmentConfig) {
+    if (environmentConfig.webApi.enabled) {
+      const webApiUrl = StringParameter.valueForStringParameter(
+        this,
+        environmentConfig.webApi.urlParameter
+      );
+      this.subscriptions.amplifyApp.addCustomRule({
+        source: '/api/<*>',
+        target: `${webApiUrl}/<*>`,
+        status: RedirectStatus.REWRITE,
+      });
+      this.subscriptions.branch.addEnvironment('WEB_API_URL', webApiUrl);
     }
   }
 

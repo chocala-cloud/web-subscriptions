@@ -1,7 +1,7 @@
 # @repo/infra
 
-AWS CDK infrastructure for the web apps (Amplify Hosting apps and the WAF association) and the
-CI/CD pipelines that deploy them. Workflows live in `.github/workflows/`; the Amplify build spec is
+AWS CDK infrastructure for the web apps (Amplify Hosting apps, the `/api/*` proxy to the BFF and
+the WAF association) and the CI/CD pipelines that deploy them. Workflows live in `.github/workflows/`; the Amplify build spec is
 `amplify.yml` at the repo root.
 
 ## Overview
@@ -20,7 +20,7 @@ Per AWS account:
 
 | Stack | Region | Contents |
 |---|---|---|
-| `ChocalaWeb-<slug>` | eu-west-1 | Amplify apps `chocala-web-landing-<slug>` and `chocala-web-subscriptions-<slug>` (DEV: `main`, auto-build ON; PROD: `deploy-prod`, auto-build OFF), custom domains |
+| `ChocalaWeb-<slug>` | eu-west-1 | Amplify apps `chocala-web-landing-<slug>` and `chocala-web-subscriptions-<slug>` (DEV: `main`, auto-build ON; PROD: `deploy-prod`, auto-build OFF), custom domains, `/api/*` proxy |
 | `ChocalaWebWaf-<slug>` | us-east-1 | WAF association for both Amplify apps. Only exists when `waf.enabled` (Amplify only accepts CloudFront-scope web ACLs, which live in us-east-1) |
 
 Config per environment: `infra/lib/config/environments.ts` (accounts, region, branch, flags, SSM paths).
@@ -44,15 +44,22 @@ included automatically once enabled.
 
 ### Authentication and API (architecture)
 
-This repo owns no Cognito resources. Sign-in is a BFF in the `bff-web` repo (`lambda-auth`,
-sessions in DynamoDB, cookie `__Host-avl-session`). The subscriptions app will reach it through an
-Amplify reverse-proxy rule: `app.chocala.cloud/api/<*>` → `<bff-web url>/<*>` (rewrite 200), so the
-browser only talks to one origin (no CORS), and SSR calls will use `WEB_API_URL`. **Not rebuilt yet**:
-the L1 version had it behind `webApi.enabled` (off); it comes back once `bff-web` publishes
-`/avila-labs/<env>/bff-web/api-url`.
+This repo owns no Cognito resources. Sign-in is a BFF in the `cdk-bff-subscriptions` repo
+(`lambda-auth`, sessions in DynamoDB, cookie `__Host-avl-session`). The subscriptions app reaches it
+through an Amplify reverse-proxy rule, `app.chocala.cloud/api/<*>` → `<api-url>/<*>` (rewrite 200),
+so the browser only talks to one origin (no CORS) and the BFF's `Set-Cookie` lands on the app
+domain. `<api-url>` is the BFF's HTTP API endpoint, read from SSM at deploy time; the `/api` prefix
+is stripped, so `/api/auth/login` reaches the BFF route `/auth/login`. SSR calls use the same URL
+through `WEB_API_URL`.
+
+The rule applies on `cdk deploy`; `WEB_API_URL` is written to `.env.production` at build, so the
+branch needs a rebuild after the URL changes. To check the proxy in DEV, where the BFF exposes a
+catch-all probe, `curl -u <basic-auth> https://app.dev.chocala.cloud/api/anything` should return
+the probe's JSON echo and its `__Host-avl-probe` cookie.
 
 | Flag | Default | When on |
 |---|---|---|
+| `webApi.enabled` | DEV `true`, PROD `false` | Adds the `/api/<*>` rewrite to the subscriptions app and sets `WEB_API_URL` on its branch, both from `/avila-labs/<env-slug>/cdk-bff-subscriptions/api-url` |
 | `waf.enabled` | `false` | Creates `ChocalaWebWaf-<slug>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
 | `domain.enabled` | `true` | Custom domains (below) |
 | `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env-slug>/web-subscriptions/basic-auth/username` and `…/password` |
@@ -62,9 +69,10 @@ the L1 version had it behind `webApi.enabled` (off); it comes back once `bff-web
 
 | Direction | Parameter | Owner |
 |---|---|---|
+| Reads | `/avila-labs/<env-slug>/cdk-bff-subscriptions/api-url` (when `webApi.enabled`) | cdk-bff-subscriptions |
 | Reads, us-east-1 | `/avila-labs/<env>/cdk-platform-infra/waf/amplify-web-acl-arn` (when `waf.enabled`) | cdk-platform-infra |
 | Publishes | `/avila-labs/<slug>/web-subscriptions/chocala-web-<app>-<slug>/amplify-app-id` (read by `deploy-prod.yml`) | this repo |
-| Publishes | `/avila-labs/<slug>/web-subscriptions/chocala-web-<app>-<slug>/url` (bff-web will use the subscriptions URL for the Cognito callback/logout) | this repo |
+| Publishes | `/avila-labs/<slug>/web-subscriptions/chocala-web-<app>-<slug>/url` (cdk-bff-subscriptions will use the subscriptions URL for the Cognito callback/logout) | this repo |
 
 A stack fails to deploy if a flag is on and the parameter it needs doesn't exist yet.
 
@@ -96,7 +104,7 @@ record, and that record is created by the landing app's domain association in th
    domain, SSM parameters.
 2. **this repo**: deploy with `domain.enabled: true` (creates the apex A records).
 3. **platform-infra**: ACM certificate in `us-east-1`, Cognito custom domain `auth.*`.
-4. **bff-web**: point `lambda-auth` to `auth.*`.
+4. **cdk-bff-subscriptions**: point `lambda-auth` to `auth.*`.
 
 After the first rollout the order no longer matters.
 
@@ -122,7 +130,7 @@ Logical IDs and names changed, so the new stacks are deployed from scratch, not 
 ### Migration: SSM paths by producer repo (AVL-2)
 
 The parameters moved from `/avila-labs/<env>/web/...` to `/avila-labs/<env>/web-subscriptions/...`
-(and the ones read from other repos to `cdk-platform-infra/waf/...` and `bff-web/...`).
+(and the ones read from other repos to `cdk-platform-infra/waf/...` and `cdk-bff-subscriptions/...`).
 
 1. **Before deploying**: create `/avila-labs/dev/web-subscriptions/basic-auth/username` and
    `.../password` (`String`, copies of the old values), and the Amplify token as

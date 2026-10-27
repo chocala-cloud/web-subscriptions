@@ -43,6 +43,14 @@ const parameterDefaults = (template: Template) =>
     (p) => p.Default
   );
 
+const parameterIdByDefault = (template: Template, path: string) => {
+  const [id] = Object.entries(
+    template.toJSON().Parameters as Record<string, { Default?: string }>
+  ).find(([, p]) => p.Default === path) ?? [undefined];
+  expect(id).toBeDefined();
+  return id;
+};
+
 // The alpha references the branch with Fn::GetAtt instead of a literal name
 const branchRef = { 'Fn::GetAtt': [Match.anyValue(), 'BranchName'] };
 
@@ -130,7 +138,7 @@ describe('WebStack (DEVELOPMENT)', () => {
     }
   });
 
-  it('owns no Cognito resources (the web client lives in bff-web)', () => {
+  it('owns no Cognito resources (the web client lives in cdk-bff-subscriptions)', () => {
     template.resourceCountIs('AWS::Cognito::UserPool', 0);
     template.resourceCountIs('AWS::Cognito::UserPoolClient', 0);
   });
@@ -170,7 +178,28 @@ describe('WebStack (DEVELOPMENT)', () => {
     for (const domain of Object.values(template.findResources('AWS::Amplify::Domain'))) {
       expect(domain.Properties.CertificateSettings).toBeUndefined();
     }
-    template.allResourcesProperties('AWS::Amplify::App', { CustomRules: Match.absent() });
+    expect(
+      appByName(template, 'chocala-web-landing-development')?.Properties.CustomRules
+    ).toBeUndefined();
+  });
+
+  it('proxies subscriptions /api/* to the BFF URL read from SSM and exposes it to the SSR', () => {
+    const apiUrl = {
+      Ref: parameterIdByDefault(template, '/avila-labs/development/cdk-bff-subscriptions/api-url'),
+    };
+
+    expect(
+      appByName(template, 'chocala-web-subscriptions-development')?.Properties.CustomRules
+    ).toEqual([
+      { Source: '/api/<*>', Target: { 'Fn::Join': ['', [apiUrl, '/<*>']] }, Status: '200' },
+    ]);
+    expect(branchVariables(template, 'chocala-web-subscriptions-development')).toContainEqual({
+      Name: 'WEB_API_URL',
+      Value: apiUrl,
+    });
+    expect(branchVariables(template, 'chocala-web-landing-development')).not.toContainEqual(
+      expect.objectContaining({ Name: 'WEB_API_URL' })
+    );
   });
 });
 
@@ -199,6 +228,13 @@ describe('WebStack (PRODUCTION)', () => {
       expect(branch.Properties.BasicAuthConfig).toBeUndefined();
     }
     expect(JSON.stringify(template.toJSON())).not.toContain('NEXT_PUBLIC_MOCK_MODE');
+  });
+
+  it('keeps the /api proxy off and reads no BFF parameter', () => {
+    expect(parameterDefaults(template)).not.toContain(
+      '/avila-labs/production/cdk-bff-subscriptions/api-url'
+    );
+    expect(JSON.stringify(template.toJSON())).not.toContain('WEB_API_URL');
   });
 
   it('publishes the app ids where deploy-prod.yml reads them', () => {

@@ -29,6 +29,11 @@ export type EnvironmentConfig = {
     redirectWww: boolean;
   };
 
+  webApi: {
+    enabled: boolean;
+    urlParameter: string;
+  };
+
   waf: {
     enabled: boolean;
     webAclArnParameter: string;
@@ -62,6 +67,10 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
       },
       redirectWww: false,
     },
+    webApi: {
+      enabled: true,
+      urlParameter: '/avila-labs/development/cdk-bff-subscriptions/api-url',
+    },
     waf: {
       enabled: false,
       webAclArnParameter: '/avila-labs/development/cdk-platform-infra/waf/amplify-web-acl-arn',
@@ -90,6 +99,10 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
         subscriptions: 'app',
       },
       redirectWww: true,
+    },
+    webApi: {
+      enabled: false,
+      urlParameter: '/avila-labs/production/cdk-bff-subscriptions/api-url',
     },
     waf: {
       enabled: false,

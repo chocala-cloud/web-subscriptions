@@ -1,4 +1,5 @@
 export { type AuthUrls, buildAuthUrls } from './auth/auth-urls';
+export { type NeedsLoginInput, needsLogin } from './auth/session';
 export {
   buildCookieName,
   type CookieNameOptions,

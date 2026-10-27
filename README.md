@@ -34,7 +34,7 @@ web-subscriptions/
 | Lint/format | Biome 2 (no ESLint/Prettier) |
 | Tests | Vitest 5 + Testing Library (80% coverage gate) · Playwright · Storybook 10 |
 | Git hooks | Husky + lint-staged |
-| Auth | Cognito Hosted UI through a BFF in `bff-web` (session cookie `__Host-avl-session`) - pending |
+| Auth | Cognito Hosted UI through a BFF in `cdk-bff-subscriptions` (session cookie `__Host-avl-session`) - pending |
 | Hosting | AWS Amplify Hosting (DEV auto on `main`, PROD via GitHub Actions) |
 | Infrastructure | AWS CDK v2 (TypeScript) · one stack per AWS account |
 
@@ -94,14 +94,18 @@ subs. ───┤
 
 - **landing (3000)**: public site (service offering, plans, CTA), static-first and indexable, always
   in light mode. Sign in / Sign up link to `<subscriptions>/api/auth/login` (`?screen=signup` for
-  sign-up), where bff-web starts the Cognito managed-login flow; with `NEXT_PUBLIC_MOCK_MODE=true`
+  sign-up), where cdk-bff-subscriptions starts the Cognito managed-login flow; with `NEXT_PUBLIC_MOCK_MODE=true`
   both go straight to the subscriptions app.
 - **subscriptions (3001)**: authenticated area, not indexed. Authentication (to be implemented) is a
-  BFF in the `bff-web` repo: `lambda-auth` runs the OAuth 2.0 flow with the **Cognito Hosted
+  BFF in the `cdk-bff-subscriptions` repo: `lambda-auth` runs the OAuth 2.0 flow with the **Cognito Hosted
   UI**, keeps the tokens in DynamoDB and sets the session cookie `__Host-avl-session`. The browser calls
-  `/api/*` on its own origin and Amplify proxies it to `bff-web` (see
-  [infra/README.md](./infra/README.md)). This app only checks the cookie in `src/middleware.ts` and
-  never handles tokens.
+  `/api/*` on its own origin and Amplify proxies it to `cdk-bff-subscriptions` (see
+  [infra/README.md](./infra/README.md)). This app never handles tokens: `src/middleware.ts` only
+  checks that the session cookie exists (the BFF validates it) and otherwise answers 307 to
+  `/api/auth/login`; with `NEXT_PUBLIC_MOCK_MODE=true` it lets every request through. The decision
+  is `needsLogin()` in `@repo/utils` (unit-tested, including the `__Host-` name over HTTPS), and
+  the matcher skips `/api/*` and static files. Locally `/api` doesn't exist (it lives behind Amplify), so the
+  subscriptions E2E waits on the port instead of `/`.
 
 ### Conventions
 

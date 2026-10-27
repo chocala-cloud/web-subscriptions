@@ -23,7 +23,8 @@ export default defineConfig({
         // Not via pnpm: pnpm doesn't forward SIGTERM and leaves the server orphaned
         command: `./node_modules/.bin/next ${process.env.CI ? 'start' : 'dev'} --port ${PORT}`,
         gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
-        url: baseURL,
+        // Not `url`: it follows the middleware redirect to /api, which only exists behind Amplify
+        port: PORT,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
       },

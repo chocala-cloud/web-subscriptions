@@ -10,7 +10,7 @@ export const env = createEnv({
 
     COOKIE_PREFIX: z.string().min(1).default('avl-'),
 
-    // TODO: make required once bff-web exists
+    // TODO: make required once cdk-bff-subscriptions exists
     WEB_API_URL: z.url().optional(),
 
     NEXT_PUBLIC_MOCK_MODE: z.stringbool().default(false),

@@ -3,7 +3,7 @@ export interface AuthUrls {
   signUp: string;
 }
 
-// `screen=signup` is the contract with bff-web's /auth/login (opens Cognito's /signup)
+// `screen=signup` is the contract with cdk-bff-subscriptions /auth/login (opens Cognito's /signup)
 export function buildAuthUrls(subscriptionsUrl: string, { mock }: { mock: boolean }): AuthUrls {
   const base = subscriptionsUrl.replace(/\/+$/, '');
   if (mock) {
