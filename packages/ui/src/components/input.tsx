@@ -18,7 +18,7 @@ export function Input({ label, helperText, error, required, ...props }: InputPro
           <Text as="label" fontSize="sm" fontWeight="medium" mb={2} display="block">
             {label}
             {required && (
-              <Text as="span" color="red.500" ml={1}>
+              <Text as="span" color="text.fg_error" ml={1}>
                 *
               </Text>
             )}
@@ -31,7 +31,7 @@ export function Input({ label, helperText, error, required, ...props }: InputPro
           </Text>
         )}
         {error && (
-          <Text fontSize="sm" color="red.500" mt={2}>
+          <Text fontSize="sm" color="text.fg_error" mt={2}>
             {error}
           </Text>
         )}
