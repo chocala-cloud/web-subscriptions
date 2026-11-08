@@ -196,7 +196,7 @@
         "700": { "value": "#535c6a", "type": "color" },
         "800": { "value": "#434b56", "type": "color" },
         "900": { "value": "#363c45", "type": "color" },
-        "950": { "value": "#282d33", "type": "color" }
+        "950": { "value": "#1f2329", "type": "color" }
       },
       "white": { "value": "#ffffff", "type": "color" },
       "black": { "value": "#000000", "type": "color" }

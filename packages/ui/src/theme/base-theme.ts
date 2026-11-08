@@ -76,6 +76,7 @@ const brandTokens: SemanticTree = {
   bg: {
     canvas: pair('minion.50', 'graphite.950'),
     surface: pair('white', 'dusk.900'),
+    header: pair('white', 'dusk.950'),
     muted: pair('goggle.50', 'dusk.800'),
   },
   fg: {
@@ -137,6 +138,15 @@ export const themeConfig = defineConfig({
     },
     semanticTokens: {
       colors: mergeTrees(toSemanticTokens(semantic?.colors, dark?.colors), brandTokens),
+    },
+    recipes: {
+      input: { variants: { variant: { outline: { bg: 'bg.field' } } } },
+    },
+    slotRecipes: {
+      nativeSelect: {
+        slots: ['root', 'field', 'indicator'],
+        variants: { variant: { outline: { field: { bg: 'bg.field' } } } },
+      },
     },
     breakpoints: {
       sm: '640px',

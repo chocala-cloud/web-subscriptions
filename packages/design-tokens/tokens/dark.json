@@ -7,26 +7,27 @@
         "fg": { "value": "#f8fafc", "type": "color" },
         "fg_muted": { "value": "#94a3b8", "type": "color" },
         "fg_subtle": { "value": "#64748b", "type": "color" },
-        "fg_inverted": { "value": "#282d33", "type": "color" },
+        "fg_inverted": { "value": "#1f2329", "type": "color" },
         "fg_error": { "value": "#f87171", "type": "color" },
         "fg_warning": { "value": "#fde047", "type": "color" },
         "fg_success": { "value": "#86efac", "type": "color" },
         "fg_info": { "value": "#a3cfff", "type": "color" }
       },
       "bg": {
-        "default": { "value": "#282d33", "type": "color" },
+        "default": { "value": "#1f2329", "type": "color" },
         "subtle": { "value": "#2b3a50", "type": "color" },
         "muted": { "value": "#364963", "type": "color" },
         "emphasized": { "value": "#425a7b", "type": "color" },
         "inverted": { "value": "#ffffff", "type": "color" },
-        "panel": { "value": "#2b3a50", "type": "color" },
+        "panel": { "value": "#364963", "type": "color" },
+        "field": { "value": "#202c3c", "type": "color" },
         "error": { "value": "#1f0808", "type": "color" },
         "warning": { "value": "#220a04", "type": "color" },
         "success": { "value": "#03190c", "type": "color" },
         "info": { "value": "#0c142e", "type": "color" }
       },
       "border": {
-        "default": { "value": "#425a7b", "type": "color" },
+        "default": { "value": "#768293", "type": "color" },
         "subtle": { "value": "#2b3a50", "type": "color" },
         "muted": { "value": "#364963", "type": "color" },
         "emphasized": { "value": "#4f6b92", "type": "color" },
@@ -37,7 +38,7 @@
         "info": { "value": "#60a5fa", "type": "color" }
       },
       "gray": {
-        "contrast": { "value": "#282d33", "type": "color" },
+        "contrast": { "value": "#1f2329", "type": "color" },
         "fg": { "value": "#e2e8f0", "type": "color" },
         "subtle": { "value": "#2b3a50", "type": "color" },
         "muted": { "value": "#364963", "type": "color" },
@@ -129,7 +130,7 @@
         "focusRing": { "value": "#f87171", "type": "color" }
       },
       "success": {
-        "contrast": { "value": "#282d33", "type": "color" },
+        "contrast": { "value": "#1f2329", "type": "color" },
         "fg": { "value": "#86efac", "type": "color" },
         "subtle": { "value": "#042713", "type": "color" },
         "muted": { "value": "#124a28", "type": "color" },
