@@ -4,7 +4,7 @@ import { Button } from '@repo/ui';
 export function SignOutButton() {
   return (
     <form method="post" action="/api/auth/logout">
-      <Button type="submit" size="sm" variant="outline">
+      <Button type="submit" size="sm" variant="outline" colorScheme="secondary">
         Sign out
       </Button>
     </form>
