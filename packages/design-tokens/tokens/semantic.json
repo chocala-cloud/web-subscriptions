@@ -20,6 +20,7 @@
         "emphasized": { "value": "#e2e8f0", "type": "color" },
         "inverted": { "value": "#000000", "type": "color" },
         "panel": { "value": "#ffffff", "type": "color" },
+        "field": { "value": "#ffffff", "type": "color" },
         "error": { "value": "#fef2f2", "type": "color" },
         "warning": { "value": "#fff7ed", "type": "color" },
         "success": { "value": "#f0fdf4", "type": "color" },

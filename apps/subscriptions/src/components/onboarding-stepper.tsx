@@ -33,11 +33,7 @@ export function OnboardingStepper({ step }: OnboardingStepperProps) {
           const isDone = step === 'done' || position < step;
           return (
             <VStack key={label} alignItems="stretch" gap={2}>
-              <Box
-                h="6px"
-                borderRadius="full"
-                bg={isReached ? 'primary.solid' : 'primary.subtle'}
-              />
+              <Box h="6px" borderRadius="full" bg={isReached ? 'primary.solid' : 'primary.muted'} />
               <HStack
                 gap="6px"
                 fontSize="sm"

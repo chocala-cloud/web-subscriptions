@@ -50,8 +50,9 @@ describe('theme', () => {
   it('gives every semantic color a dark value from dark.json', () => {
     const dark = darkVars();
     expect(dark['--chakra-colors-text-fg']).toBe('#f8fafc');
-    expect(dark['--chakra-colors-bg']).toBe('#282d33');
-    expect(dark['--chakra-colors-bg-panel']).toBe('#2b3a50');
+    expect(dark['--chakra-colors-bg']).toBe('#1f2329');
+    expect(dark['--chakra-colors-bg-panel']).toBe('#364963');
+    expect(dark['--chakra-colors-bg-field']).toBe('#202c3c');
   });
 
   it('maps the brand surfaces to the dusk and graphite scales in dark mode', () => {

@@ -12,7 +12,7 @@ export function Header({ logo, actions }: HeaderProps) {
   return (
     <Box
       as="header"
-      bg="bg.surface"
+      bg="bg.header"
       borderBottomWidth="1px"
       borderColor="border.default"
       w="full"
