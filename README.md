@@ -34,7 +34,7 @@ web-subscriptions/
 | Lint/format | Biome 2 (no ESLint/Prettier) |
 | Tests | Vitest 5 + Testing Library (80% coverage gate) · Playwright · Storybook 10 |
 | Git hooks | Husky + lint-staged |
-| Auth | Cognito Hosted UI through a BFF in `cdk-bff-subscriptions` (session cookie `__Host-avl-session`) - pending |
+| Auth | Cognito managed login through a BFF in `cdk-bff-subscriptions` (session cookie `__Host-avl-session`) |
 | Hosting | AWS Amplify Hosting (DEV auto on `main`, PROD via GitHub Actions) |
 | Infrastructure | AWS CDK v2 (TypeScript) · one stack per AWS account |
 
@@ -96,16 +96,26 @@ subs. ───┤
   in light mode. Sign in / Sign up link to `<subscriptions>/api/auth/login` (`?screen=signup` for
   sign-up), where cdk-bff-subscriptions starts the Cognito managed-login flow; with `NEXT_PUBLIC_MOCK_MODE=true`
   both go straight to the subscriptions app.
-- **subscriptions (3001)**: authenticated area, not indexed. Authentication (to be implemented) is a
-  BFF in the `cdk-bff-subscriptions` repo: `lambda-auth` runs the OAuth 2.0 flow with the **Cognito Hosted
-  UI**, keeps the tokens in DynamoDB and sets the session cookie `__Host-avl-session`. The browser calls
+- **subscriptions (3001)**: authenticated area, not indexed. Authentication is a BFF in the
+  `cdk-bff-subscriptions` repo: `lambda-auth` runs the OAuth 2.0 flow with **Cognito managed login**,
+  keeps the tokens in DynamoDB and sets the session cookie `__Host-avl-session`. The browser calls
   `/api/*` on its own origin and Amplify proxies it to `cdk-bff-subscriptions` (see
-  [infra/README.md](./infra/README.md)). This app never handles tokens: `src/middleware.ts` only
-  checks that the session cookie exists (the BFF validates it) and otherwise answers 307 to
-  `/api/auth/login`; with `NEXT_PUBLIC_MOCK_MODE=true` it lets every request through. The decision
-  is `needsLogin()` in `@repo/utils` (unit-tested, including the `__Host-` name over HTTPS), and
-  the matcher skips `/api/*` and static files. Locally `/api` doesn't exist (it lives behind Amplify), so the
-  subscriptions E2E waits on the port instead of `/`.
+  [infra/README.md](./infra/README.md)). This app never handles tokens:
+  - `src/middleware.ts` only checks that the session cookie exists (`needsLogin()` in `@repo/utils`)
+    and otherwise answers 307 to `/api/auth/login?returnTo=<page>`. The matcher skips `/api/*` and
+    static files.
+  - Pages call `requireSession(<page>)`: the SSR asks the BFF (`GET ${WEB_API_URL}/auth/session`,
+    forwarding the browser's `Cookie`) and sends a session it no longer knows to the same login. A
+    BFF failure (5xx, timeout, unreadable body) is a `BackendServiceError`, never a trip to the login.
+  - **Sign out** is a form `POST /api/auth/logout`, not `fetch`: only a navigation follows the BFF's
+    302 to Cognito's logout.
+  - `/onboarding/link` repeats `POST /api/auth/refresh` until the session carries the `personId`,
+    one call at a time with backoff (`PERSON_LINK_BACKOFF_MS`), then offers **Try again**.
+  - With `NEXT_PUBLIC_MOCK_MODE=true` nothing calls the BFF; otherwise `WEB_API_URL` is required.
+
+  Locally `/api` doesn't exist (it lives behind Amplify): the E2E starts a fake BFF for the SSR
+  (`e2e/fake-bff.mjs`), fakes `/api/auth/*` in the browser with `page.route`, and waits on the port
+  instead of `/`.
 
 ### Conventions
 

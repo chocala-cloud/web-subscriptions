@@ -1,22 +1,23 @@
-import { Box, ColorModeToggle, Container, Header, Heading, Link, Text, VStack } from '@repo/ui';
-import { BrandLogo } from '@/components/brand-logo';
+import { Box, Container, Heading, Link, Text, VStack } from '@repo/ui';
+import { AppHeader } from '@/components/app-header';
+import { requireSession } from '@/lib/auth/require-session';
 import { env } from '@/lib/config/env';
 
-export default function SubscriptionsHomePage() {
+export default async function SubscriptionsHomePage() {
+  await requireSession('/');
+
   return (
     <Box minH="100vh" bg="bg.canvas">
-      <Header logo={<BrandLogo />} actions={<ColorModeToggle size="sm" />} />
+      <AppHeader />
 
       <Container as="main" maxW="6xl" pt="96px" pb={12}>
         <VStack alignItems="start" gap={2}>
           <Heading as="h1" size="2xl">
-            Mi suscripción
+            My subscription
           </Heading>
-          <Text color="fg.muted">
-            Placeholder: área autenticada. El acceso se protegerá con Amazon Cognito (Hosted UI).
-          </Text>
+          <Text color="fg.muted">You are signed in.</Text>
           <Link href={env.NEXT_PUBLIC_LANDING_URL} color="fg.muted" fontSize="sm">
-            Volver al sitio
+            Back to the site
           </Link>
         </VStack>
       </Container>

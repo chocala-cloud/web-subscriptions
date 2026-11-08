@@ -13,4 +13,10 @@ describe('buildCookieName', () => {
   it('supports a custom prefix', () => {
     expect(buildCookieName('session', { prefix: 'x-' })).toBe('x-session');
   });
+
+  // cdk-bff-subscriptions hardcodes these names: a change here breaks the login
+  it('matches the cookies the BFF sets over HTTPS', () => {
+    expect(buildCookieName('session', { secure: true })).toBe('__Host-avl-session');
+    expect(buildCookieName('login', { secure: true })).toBe('__Host-avl-login');
+  });
 });

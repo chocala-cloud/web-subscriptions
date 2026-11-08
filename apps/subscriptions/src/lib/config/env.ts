@@ -3,18 +3,22 @@ import { createEnv } from '@repo/utils';
 import { z } from 'zod';
 
 export const env = createEnv({
-  schema: z.object({
-    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  schema: z
+    .object({
+      NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 
-    NEXT_PUBLIC_LANDING_URL: z.url(),
+      NEXT_PUBLIC_LANDING_URL: z.url(),
 
-    COOKIE_PREFIX: z.string().min(1).default('avl-'),
+      COOKIE_PREFIX: z.string().min(1).default('avl-'),
 
-    // TODO: make required once cdk-bff-subscriptions exists
-    WEB_API_URL: z.url().optional(),
+      WEB_API_URL: z.url().optional(),
 
-    NEXT_PUBLIC_MOCK_MODE: z.stringbool().default(false),
-  }),
+      NEXT_PUBLIC_MOCK_MODE: z.stringbool().default(false),
+    })
+    .refine((vars) => vars.NEXT_PUBLIC_MOCK_MODE || vars.WEB_API_URL !== undefined, {
+      message: 'required unless NEXT_PUBLIC_MOCK_MODE=true',
+      path: ['WEB_API_URL'],
+    }),
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_LANDING_URL: process.env.NEXT_PUBLIC_LANDING_URL,

@@ -30,9 +30,10 @@ export class BackendServiceError extends AppError {
   constructor(
     message: string,
     public readonly backendError?: BackendErrorPayload,
-    statusCode = 500
+    statusCode = 500,
+    options?: ErrorOptions
   ) {
-    super(message, backendError?.code ?? 'BACKEND_ERROR', statusCode);
+    super(message, backendError?.code ?? 'BACKEND_ERROR', statusCode, options);
     this.name = 'BackendServiceError';
   }
 }

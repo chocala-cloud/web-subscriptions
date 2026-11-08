@@ -53,9 +53,11 @@ is stripped, so `/api/auth/login` reaches the BFF route `/auth/login`. SSR calls
 through `WEB_API_URL`.
 
 The rule applies on `cdk deploy`; `WEB_API_URL` is written to `.env.production` at build, so the
-branch needs a rebuild after the URL changes. To check the proxy in DEV, where the BFF exposes a
-catch-all probe, `curl -u <basic-auth> https://app.dev.chocala.cloud/api/anything` should return
-the probe's JSON echo and its `__Host-avl-probe` cookie.
+branch needs a rebuild after the URL changes. The subscriptions build **fails** without
+`WEB_API_URL` unless `mockMode` is on: an environment needs `webApi.enabled` before it can release
+that app. To check the proxy in DEV, `curl -sI -u <basic-auth> https://app.dev.chocala.cloud/api/auth/login`
+should answer `302` to `https://auth.dev.chocala.cloud/oauth2/authorize?...` with a
+`__Host-avl-login` cookie.
 
 | Flag | Default | When on |
 |---|---|---|

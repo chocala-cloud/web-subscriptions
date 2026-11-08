@@ -22,7 +22,14 @@ describe('AppError hierarchy', () => {
   it('uses defaults', () => {
     expect(new AppError('x').code).toBe('APP_ERROR');
     expect(new BackendServiceError('x').code).toBe('BACKEND_ERROR');
+    expect(new BackendServiceError('x').cause).toBeUndefined();
     expect(new ConfigurationError('x').issues).toEqual([]);
+  });
+
+  it('keeps the cause of a backend failure', () => {
+    const cause = new Error('socket hang up');
+
+    expect(new BackendServiceError('x', undefined, 503, { cause }).cause).toBe(cause);
   });
 
   it('detects backend payloads', () => {

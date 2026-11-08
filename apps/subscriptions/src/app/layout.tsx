@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'Avila Labs · Suscripciones',
-  description: 'Gestiona tu suscripción',
+  title: 'Avila Labs · Subscriptions',
+  description: 'Manage your subscription',
   robots: { index: false, follow: false },
 };
 
@@ -14,7 +14,7 @@ interface RootLayoutProps {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body>
         <Providers>{children}</Providers>
       </body>

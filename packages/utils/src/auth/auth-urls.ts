@@ -1,3 +1,5 @@
+export const LOGIN_PATH = '/api/auth/login';
+
 export interface AuthUrls {
   signIn: string;
   signUp: string;
@@ -10,7 +12,11 @@ export function buildAuthUrls(subscriptionsUrl: string, { mock }: { mock: boolea
     return { signIn: `${base}/`, signUp: `${base}/` };
   }
   return {
-    signIn: `${base}/api/auth/login`,
-    signUp: `${base}/api/auth/login?screen=signup`,
+    signIn: `${base}${LOGIN_PATH}`,
+    signUp: `${base}${LOGIN_PATH}?screen=signup`,
   };
+}
+
+export function buildLoginPath(returnTo: string): string {
+  return `${LOGIN_PATH}?returnTo=${encodeURIComponent(returnTo)}`;
 }

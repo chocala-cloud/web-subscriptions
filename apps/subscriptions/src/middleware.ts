@@ -1,17 +1,18 @@
-import { needsLogin } from '@repo/utils';
+import { buildLoginPath, needsLogin } from '@repo/utils';
 import { type NextRequest, NextResponse } from 'next/server';
 import { env } from '@/lib/config/env';
 
 export function middleware(request: NextRequest) {
+  const { pathname, search, protocol } = request.nextUrl;
   const login = needsLogin({
-    protocol: request.nextUrl.protocol,
+    protocol,
     hasCookie: (name) => request.cookies.has(name),
     prefix: env.COOKIE_PREFIX,
     mock: env.NEXT_PUBLIC_MOCK_MODE,
   });
 
   return login
-    ? NextResponse.redirect(new URL('/api/auth/login', request.url))
+    ? NextResponse.redirect(new URL(buildLoginPath(`${pathname}${search}`), request.url))
     : NextResponse.next();
 }
 

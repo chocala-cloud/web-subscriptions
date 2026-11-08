@@ -19,7 +19,7 @@ Next.js 15.5 App Router (pinned: Amplify Hosting supports up to 15) + React 19 +
 - Errors: extend `AppError` (`@repo/utils`); user-facing messages through `ErrorMapper`.
 - Server integrations: `IXxxService` interface + class + exported singleton.
 - Cookies: names via `buildCookieName()` → `avl-<name>` / `__Host-avl-<name>` on HTTPS; always httpOnly.
-- Auth: BFF in the `cdk-bff-subscriptions` repo (Cognito Hosted UI, sessions in DynamoDB, cookie `__Host-avl-session`). This app never handles tokens: the browser calls `/api/*` (Amplify proxy to cdk-bff-subscriptions) and `src/middleware.ts` only checks the cookie. Next has no routes under `/api`.
+- Auth: BFF in the `cdk-bff-subscriptions` repo (Cognito Hosted UI, sessions in DynamoDB, cookie `__Host-avl-session`). This app never handles tokens: the browser calls `/api/*` (Amplify proxy to cdk-bff-subscriptions) and `src/middleware.ts` only checks the cookie; pages get the session with `requireSession()` (SSR → `WEB_API_URL`). Next has no routes under `/api`.
 - Tests: `packages/*/src/__tests__/` and `infra/test/`, in folders that mirror the source (`src/components/button.tsx` → `src/__tests__/components/button.test.tsx`). Import `describe/it/expect` from `vitest`; UI tests use `render` from `src/__tests__/test-utils`. Coverage gate 80%.
 - Commits and branches: `.claude/rules/git.md` (`type(AVL-123): Title in sentence case`, branches `type/AVL-123-short-ref`; min 10 chars enforced by husky).
 - Comments only when the code can't be understood without them (non-obvious constraint or workaround), one short line. No JSDoc restating names, no section banners. Rationale goes in the relevant README.
