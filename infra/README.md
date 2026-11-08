@@ -61,7 +61,7 @@ should answer `302` to `https://auth.dev.chocala.cloud/oauth2/authorize?...` wit
 
 | Flag | Default | When on |
 |---|---|---|
-| `webApi.enabled` | DEV `true`, PROD `false` | Adds the `/api/<*>` rewrite to the subscriptions app and sets `WEB_API_URL` on its branch, both from `/avila-labs/<env-slug>/cdk-bff-subscriptions/api-url` |
+| `webApi.enabled` | `true` | Adds the `/api/<*>` rewrite to the subscriptions app and sets `WEB_API_URL` on its branch, both from `/avila-labs/<env-slug>/cdk-bff-subscriptions/api-url` |
 | `waf.enabled` | `false` | Creates `ChocalaWebWaf-<slug>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
 | `domain.enabled` | `true` | Custom domains (below) |
 | `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env-slug>/web-subscriptions/basic-auth/username` and `…/password` |

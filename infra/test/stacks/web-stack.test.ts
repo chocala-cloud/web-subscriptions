@@ -230,11 +230,23 @@ describe('WebStack (PRODUCTION)', () => {
     expect(JSON.stringify(template.toJSON())).not.toContain('NEXT_PUBLIC_MOCK_MODE');
   });
 
-  it('keeps the /api proxy off and reads no BFF parameter', () => {
-    expect(parameterDefaults(template)).not.toContain(
-      '/avila-labs/production/cdk-bff-subscriptions/api-url'
+  it('proxies subscriptions /api/* to the PROD BFF and exposes it to the SSR', () => {
+    const apiUrl = {
+      Ref: parameterIdByDefault(template, '/avila-labs/production/cdk-bff-subscriptions/api-url'),
+    };
+
+    expect(
+      appByName(template, 'chocala-web-subscriptions-production')?.Properties.CustomRules
+    ).toEqual([
+      { Source: '/api/<*>', Target: { 'Fn::Join': ['', [apiUrl, '/<*>']] }, Status: '200' },
+    ]);
+    expect(branchVariables(template, 'chocala-web-subscriptions-production')).toContainEqual({
+      Name: 'WEB_API_URL',
+      Value: apiUrl,
+    });
+    expect(branchVariables(template, 'chocala-web-landing-production')).not.toContainEqual(
+      expect.objectContaining({ Name: 'WEB_API_URL' })
     );
-    expect(JSON.stringify(template.toJSON())).not.toContain('WEB_API_URL');
   });
 
   it('publishes the app ids where deploy-prod.yml reads them', () => {
@@ -260,9 +272,6 @@ describe('WebStack (PRODUCTION)', () => {
     expect(appByName(template, 'chocala-web-landing-production')?.Properties.CustomRules).toEqual([
       { Source: 'https://www.chocala.cloud', Target: 'https://chocala.cloud', Status: '301' },
     ]);
-    expect(
-      appByName(template, 'chocala-web-subscriptions-production')?.Properties.CustomRules
-    ).toBeUndefined();
   });
 });
 
@@ -293,5 +302,22 @@ describe('custom domains disabled', () => {
     expect(value).toContain('DefaultDomain');
     expect(value).toContain('https://main.');
     expect(value).not.toContain('chocala.cloud');
+  });
+});
+
+describe('web api disabled', () => {
+  const template = synth({
+    ...environments.PRODUCTION,
+    webApi: { ...environments.PRODUCTION.webApi, enabled: false },
+  });
+
+  it('adds no /api proxy and reads no BFF parameter', () => {
+    expect(parameterDefaults(template)).not.toContain(
+      '/avila-labs/production/cdk-bff-subscriptions/api-url'
+    );
+    expect(
+      appByName(template, 'chocala-web-subscriptions-production')?.Properties.CustomRules
+    ).toBeUndefined();
+    expect(JSON.stringify(template.toJSON())).not.toContain('WEB_API_URL');
   });
 });

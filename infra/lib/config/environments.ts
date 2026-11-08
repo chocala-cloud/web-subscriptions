@@ -101,7 +101,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
       redirectWww: true,
     },
     webApi: {
-      enabled: false,
+      enabled: true,
       urlParameter: '/avila-labs/production/cdk-bff-subscriptions/api-url',
     },
     waf: {
