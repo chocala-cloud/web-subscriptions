@@ -1,6 +1,6 @@
 import { buildLoginPath, needsLogin } from '@repo/utils';
 import { type NextRequest, NextResponse } from 'next/server';
-import { env } from '@/lib/config/env';
+import { env } from '@/config/env';
 
 export function middleware(request: NextRequest) {
   const { pathname, search, protocol } = request.nextUrl;

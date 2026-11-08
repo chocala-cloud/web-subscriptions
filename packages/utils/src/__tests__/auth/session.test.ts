@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needsLogin, sessionSchema } from '../../auth/session';
+import { needsLogin } from '../../auth/session';
 
 const jar =
   (...names: string[]) =>
@@ -42,25 +42,5 @@ describe('needsLogin', () => {
 
   it('lets every request through in mock mode', () => {
     expect(needsLogin({ protocol: 'https:', hasCookie: jar(), mock: true })).toBe(false);
-  });
-});
-
-describe('sessionSchema', () => {
-  const body = { identityId: 'i-1', personId: 'p-1', expiresAt: '2026-12-01T10:00:00.000Z' };
-
-  it('reads the body the BFF returns', () => {
-    expect(sessionSchema.parse(body)).toEqual(body);
-  });
-
-  it('accepts a session without a person yet', () => {
-    expect(sessionSchema.parse({ ...body, personId: null }).personId).toBeNull();
-  });
-
-  it('rejects a body without identityId', () => {
-    expect(sessionSchema.safeParse({ ...body, identityId: undefined }).success).toBe(false);
-  });
-
-  it('rejects an expiresAt that is not an ISO date-time', () => {
-    expect(sessionSchema.safeParse({ ...body, expiresAt: 'tomorrow' }).success).toBe(false);
   });
 });

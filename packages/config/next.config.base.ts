@@ -33,7 +33,7 @@ export function createRemotePatternFromCdnUrl(cdnUrl: string): RemotePattern | n
 export function createNextConfig(options: SharedNextConfigOptions = {}): NextConfig {
   const {
     cdnBaseUrl = process.env.NEXT_PUBLIC_CDN_BASE_URL,
-    transpilePackages = ['@repo/ui', '@repo/types', '@repo/utils'],
+    transpilePackages = ['@repo/core', '@repo/ui', '@repo/types', '@repo/utils'],
     additionalRemotePatterns = [],
   } = options;
 

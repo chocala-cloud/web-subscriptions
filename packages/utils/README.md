@@ -7,6 +7,7 @@ Shared, framework-agnostic utilities.
 | `env/` | `createEnv` | Validate `process.env` with a Zod schema; throws `ConfigurationError` listing every issue |
 | `errors/` | `AppError`, `ConfigurationError`, `BackendServiceError`, `ErrorMapper` | Typed error hierarchy + safe user-facing messages |
 | `cookies/` | `buildCookieName` | `avl-` prefix and `__Host-` on HTTPS |
+| `auth/` | `needsLogin`, `buildLoginPath`, `buildAuthUrls` | The middleware's cookie check and the BFF login URLs (`returnTo`, `screen=signup`) |
 
 ## Usage
 

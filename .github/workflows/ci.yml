@@ -52,7 +52,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: coverage
-          path: packages/*/coverage/
+          path: |
+            packages/*/coverage/
+            apps/*/coverage/
           retention-days: 14
 
   build:

@@ -1,7 +1,7 @@
 import { ColorModeToggle, Header } from '@repo/ui';
+import { SignOutButton } from '@/adapter/inbound/ui/sign-out-button';
 import { BrandLogo } from '@/components/brand-logo';
-import { SignOutButton } from '@/components/sign-out-button';
-import { env } from '@/lib/config/env';
+import { env } from '@/config/env';
 
 export function AppHeader() {
   return (

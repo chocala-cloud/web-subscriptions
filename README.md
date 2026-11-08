@@ -8,11 +8,12 @@ Avila Labs subscriptions platform - frontend monorepo (Turborepo + pnpm + Next.j
 web-subscriptions/
 ├── apps/
 │   ├── landing/         # Public site: service offering, CTA to sign up (port 3000)
-│   └── subscriptions/   # Authenticated area, Amazon Cognito Hosted UI (port 3001)
+│   └── subscriptions/   # Authenticated area: adapters + composition around @repo/core (port 3001)
 ├── packages/
+│   ├── core/            # The hexagon: domain model, ports and use cases per module
 │   ├── ui/              # Chakra UI v3 component library + theme
 │   ├── design-tokens/   # Tokens Studio JSON -> Style Dictionary -> Chakra tokens
-│   ├── utils/           # Env validation, error types, cookie naming
+│   ├── utils/           # Env validation, error types, cookie naming, BFF login URLs
 │   ├── types/           # Shared domain types
 │   └── config/          # Shared tsconfig presets + createNextConfig()
 ├── infra/               # AWS CDK: Amplify Hosting apps, WAF association (dev/prod accounts)
@@ -76,7 +77,7 @@ running: both write to each app's `.next/`.
 - **pnpm workspaces** (`apps/*`, `packages/*`, `infra`), internal deps as `workspace:*`, scope `@repo/*`.
 - **Turborepo** orchestrates and caches tasks; tasks depend on `^build`, which in practice generates
   the design tokens before `ui` and the apps.
-- `ui`, `utils` and `types` are **Just-in-Time packages**: no build step, `exports` point to `src/*.ts`
+- `core`, `ui`, `utils` and `types` are **Just-in-Time packages**: no build step, `exports` point to `src/*.ts`
   and each Next app compiles them via `transpilePackages`. `design-tokens` is the only package with a
   build (generates TypeScript from JSON into `build/`, gitignored).
 - `config` holds the `tsconfig` presets and `createNextConfig()`.
@@ -85,8 +86,26 @@ running: both write to each app's `.next/`.
 landing ─┐
          ├─> @repo/ui ──> @repo/design-tokens
 subs. ───┤
-         └─> @repo/utils (env, errors, cookies)
+   │     └─> @repo/utils (env, errors, cookies, login URLs)
+   └───────> @repo/core (session, onboarding: model, ports, use cases)
 ```
+
+### Hexagonal architecture (subscriptions)
+
+Ports and adapters ([Cockburn](https://alistair.cockburn.us/hexagonal-architecture/)), with the layer
+names of `cdk-bff-subscriptions` and `cdk-modulith-core`:
+
+| Piece | Where |
+|---|---|
+| Domain model, inbound ports (`*Port`, `*OutputValue`), outbound ports (`*Client`), use cases | `packages/core/src/<module>/domain/{model,port/{inbound,outbound},usecase}` |
+| Inbound adapters | `apps/subscriptions/src/app` (routes), `src/middleware.ts`, `src/adapter/inbound/{next,ui}` (redirects, forms and their validation) |
+| Outbound adapters | `src/adapter/outbound/bff` (BFF clients: SSR via `WEB_API_URL`, browser via `/api/*`) and `src/adapter/outbound/mock` (`NEXT_PUBLIC_MOCK_MODE`) |
+| Composition roots | `src/composition/server.ts` (per request, React `cache`) and `src/composition/browser.ts` (module scope) |
+
+`@repo/core` has no dependencies and compiles without DOM types, so the domain cannot import Next,
+React or `fetch`: the package boundary is what enforces the rule. Wire formats (Zod) and form
+validation live in the adapters. A new feature is a module in `packages/core/src/<module>` plus its
+adapters and wiring in the app; the code walkthrough is local, in `docs/guia-codigo` (gitignored).
 
 `@repo/types` exists but no app consumes it yet; add it as a dependency when needed.
 
@@ -104,17 +123,25 @@ subs. ───┤
   - `src/middleware.ts` only checks that the session cookie exists (`needsLogin()` in `@repo/utils`)
     and otherwise answers 307 to `/api/auth/login?returnTo=<page>`. The matcher skips `/api/*` and
     static files.
-  - Pages call `requireSession(<page>)`: the SSR asks the BFF (`GET ${WEB_API_URL}/auth/session`,
-    forwarding the browser's `Cookie`) and sends a session it no longer knows to the same login. A
-    BFF failure (5xx, timeout, unreadable body) is a `BackendServiceError`, never a trip to the login.
+  - Pages call `requirePerson(<page>)` or `requireOnboarding()`. Both run `ResolveAccessUseCase`
+    (ADR-013: the step is derived from the session, never stored) over `BffSessionClient`, which asks
+    `GET ${WEB_API_URL}/auth/session` forwarding the browser's `Cookie`. No session → login; no person
+    → `/onboarding`; a person on `/onboarding` → home. A BFF failure (5xx, timeout, unreadable body)
+    is a `BackendServiceError`, never a trip to the login.
+  - **Onboarding** (`/onboarding`, one screen): the form asks for what `CreatePerson` needs (first
+    name, optional last name, email prefilled from `GET ${WEB_API_URL}/v1/identities/me`, empty if
+    that fails, and nationality from the 249 ISO 3166-1 codes, named on the server). It posts
+    `/api/v1/people`; on `201` or `409` the same screen repeats `POST /api/auth/refresh` until the
+    session carries the `personId`, one call at a time with backoff (`PERSON_LINK_BACKOFF_MS`), then
+    goes home or offers **Try again**, which repeats only the link. A `403` asks `/api/auth/session`
+    whether the session is gone (spec 90).
   - **Sign out** is a form `POST /api/auth/logout`, not `fetch`: only a navigation follows the BFF's
     302 to Cognito's logout.
-  - `/onboarding/link` repeats `POST /api/auth/refresh` until the session carries the `personId`,
-    one call at a time with backoff (`PERSON_LINK_BACKOFF_MS`), then offers **Try again**.
-  - With `NEXT_PUBLIC_MOCK_MODE=true` nothing calls the BFF; otherwise `WEB_API_URL` is required.
+  - With `NEXT_PUBLIC_MOCK_MODE=true` the composition uses the mock adapters (always signed in, with a
+    person) and nothing calls the BFF; otherwise `WEB_API_URL` is required.
 
   Locally `/api` doesn't exist (it lives behind Amplify): the E2E starts a fake BFF for the SSR
-  (`e2e/fake-bff.mjs`), fakes `/api/auth/*` in the browser with `page.route`, and waits on the port
+  (`e2e/fake-bff.mjs`), fakes `/api/*` in the browser with `page.route`, and waits on the port
   instead of `/`.
 
 ### Conventions
@@ -142,7 +169,7 @@ subs. ───┤
 
 | Level | Tool | Location | Command |
 |---|---|---|---|
-| Unit / component | Vitest + Testing Library (jsdom) | `packages/*/src/__tests__/`, `infra/test/` (folders mirror the source) | `pnpm test` |
+| Unit / component | Vitest + Testing Library (jsdom) | `packages/*/src/__tests__/`, `apps/subscriptions/src/__tests__/` (its adapters), `infra/test/` (folders mirror the source) | `pnpm test` |
 | Coverage | v8, **80%** lines/branches/functions/statements | – | `pnpm test:coverage` |
 | E2E | Playwright (Chromium) | `apps/*/e2e/` | `pnpm test:e2e` |
 | Visual | Storybook 10 (+ a11y addon) | `packages/ui/src/components/__stories__/` | `pnpm storybook` |
@@ -181,5 +208,5 @@ CI/CD pipelines are documented in [infra/README.md](./infra/README.md).
 
 ## Package docs
 
-[ui](./packages/ui/README.md) · [design-tokens](./packages/design-tokens/README.md) ·
+[core](./packages/core/README.md) · [ui](./packages/ui/README.md) · [design-tokens](./packages/design-tokens/README.md) ·
 [utils](./packages/utils/README.md) · [config](./packages/config/README.md)

@@ -20,6 +20,7 @@ export {
   type ImageProps,
   Link,
   type LinkProps,
+  NativeSelect,
   Stack,
   type StackProps,
   Text,

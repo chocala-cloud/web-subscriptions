@@ -1,0 +1,24 @@
+{
+  "name": "@repo/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The web's hexagon: domain model, ports and use cases per module (no Next, React or I/O)",
+  "exports": {
+    "./session": "./src/session/index.ts",
+    "./onboarding": "./src/onboarding/index.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome format .",
+    "format:write": "biome check --write .",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:ui": "vitest --ui",
+    "clean": "rm -rf .turbo node_modules coverage"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}

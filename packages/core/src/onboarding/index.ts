@@ -1,0 +1,15 @@
+export { COUNTRY_CODES, type CountryCode } from './domain/model/country';
+export type { IdentityProfile } from './domain/model/identity-profile';
+export type { PersonDetails } from './domain/model/person-details';
+export type {
+  CreatePersonOutputValue,
+  CreatePersonPort,
+} from './domain/port/inbound/create-person-port';
+export type {
+  PrefillPersonOutputValue,
+  PrefillPersonPort,
+} from './domain/port/inbound/prefill-person-port';
+export type { IdentityClient } from './domain/port/outbound/identity-client';
+export type { CreatePersonResult, PersonClient } from './domain/port/outbound/person-client';
+export { CreatePersonUseCase } from './domain/usecase/create-person-use-case';
+export { PrefillPersonUseCase } from './domain/usecase/prefill-person-use-case';

@@ -1,10 +1,11 @@
 import { Box, Container, Heading, Link, Text, VStack } from '@repo/ui';
+import { requirePerson } from '@/adapter/inbound/next/require-access';
+import { HOME_PATH } from '@/adapter/inbound/paths';
 import { AppHeader } from '@/components/app-header';
-import { requireSession } from '@/lib/auth/require-session';
-import { env } from '@/lib/config/env';
+import { env } from '@/config/env';
 
 export default async function SubscriptionsHomePage() {
-  await requireSession('/');
+  await requirePerson(HOME_PATH);
 
   return (
     <Box minH="100vh" bg="bg.canvas">
