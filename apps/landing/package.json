@@ -21,10 +21,10 @@
     "@emotion/react": "^11.14.0",
     "@repo/ui": "workspace:*",
     "@repo/utils": "workspace:*",
-    "next": "^15.5.27",
+    "next": "^15.5.29",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@repo/config": "workspace:*",

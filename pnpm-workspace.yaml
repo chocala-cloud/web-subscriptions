@@ -7,6 +7,11 @@ packages:
 allowBuilds:
   esbuild: true
 
-# Next 15.5 pins postcss 8.4.31, which has open security advisories
+# Security patches for transitive dependencies that their parents still pin (`pnpm audit`).
+# Next 15.5 pins postcss 8.4.31; jsdom, style-dictionary and Storybook's docgen plugin lag behind.
 overrides:
   next>postcss: ^8.5.23
+  jsdom>undici: ^8.12.2
+  url>qs: ^6.16.1
+  '@bundled-es-modules/glob>glob': ^14.0.2
+  '@joshwooding/vite-plugin-react-docgen-typescript>glob': ^14.0.2
