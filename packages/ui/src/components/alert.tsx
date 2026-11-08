@@ -19,7 +19,7 @@ export function Alert({ message, type = 'error' }: AlertProps) {
     >
       <Flex gap={3} alignItems="start">
         {type === 'error' && (
-          <Box color="red.600" flexShrink={0}>
+          <Box color="text.fg_error" flexShrink={0}>
             <LuCircleAlert size={20} />
           </Box>
         )}

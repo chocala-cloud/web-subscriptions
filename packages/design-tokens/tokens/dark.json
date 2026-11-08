@@ -7,29 +7,29 @@
         "fg": { "value": "#f8fafc", "type": "color" },
         "fg_muted": { "value": "#94a3b8", "type": "color" },
         "fg_subtle": { "value": "#64748b", "type": "color" },
-        "fg_inverted": { "value": "#000000", "type": "color" },
+        "fg_inverted": { "value": "#282d33", "type": "color" },
         "fg_error": { "value": "#f87171", "type": "color" },
         "fg_warning": { "value": "#fde047", "type": "color" },
         "fg_success": { "value": "#86efac", "type": "color" },
         "fg_info": { "value": "#a3cfff", "type": "color" }
       },
       "bg": {
-        "default": { "value": "#000000", "type": "color" },
-        "subtle": { "value": "#020617", "type": "color" },
-        "muted": { "value": "#0f172a", "type": "color" },
-        "emphasized": { "value": "#1e293b", "type": "color" },
+        "default": { "value": "#282d33", "type": "color" },
+        "subtle": { "value": "#2b3a50", "type": "color" },
+        "muted": { "value": "#364963", "type": "color" },
+        "emphasized": { "value": "#425a7b", "type": "color" },
         "inverted": { "value": "#ffffff", "type": "color" },
-        "panel": { "value": "#020617", "type": "color" },
+        "panel": { "value": "#2b3a50", "type": "color" },
         "error": { "value": "#1f0808", "type": "color" },
         "warning": { "value": "#220a04", "type": "color" },
         "success": { "value": "#03190c", "type": "color" },
         "info": { "value": "#0c142e", "type": "color" }
       },
       "border": {
-        "default": { "value": "#1e293b", "type": "color" },
-        "subtle": { "value": "#020617", "type": "color" },
-        "muted": { "value": "#0f172a", "type": "color" },
-        "emphasized": { "value": "#334155", "type": "color" },
+        "default": { "value": "#425a7b", "type": "color" },
+        "subtle": { "value": "#2b3a50", "type": "color" },
+        "muted": { "value": "#364963", "type": "color" },
+        "emphasized": { "value": "#4f6b92", "type": "color" },
         "inverted": { "value": "#e2e8f0", "type": "color" },
         "error": { "value": "#f87171", "type": "color" },
         "warning": { "value": "#fb923c", "type": "color" },
@@ -37,11 +37,11 @@
         "info": { "value": "#60a5fa", "type": "color" }
       },
       "gray": {
-        "contrast": { "value": "#000000", "type": "color" },
+        "contrast": { "value": "#282d33", "type": "color" },
         "fg": { "value": "#e2e8f0", "type": "color" },
-        "subtle": { "value": "#0f172a", "type": "color" },
-        "muted": { "value": "#1e293b", "type": "color" },
-        "emphasized": { "value": "#334155", "type": "color" },
+        "subtle": { "value": "#2b3a50", "type": "color" },
+        "muted": { "value": "#364963", "type": "color" },
+        "emphasized": { "value": "#425a7b", "type": "color" },
         "solid": { "value": "#ffffff", "type": "color" },
         "focusRing": { "value": "#94a3b8", "type": "color" }
       },
@@ -116,8 +116,26 @@
         "subtle": { "value": "#3b1106", "type": "color" },
         "muted": { "value": "#6c2710", "type": "color" },
         "emphasized": { "value": "#92310a", "type": "color" },
-        "solid": { "value": "#eab308", "type": "color" },
+        "solid": { "value": "#ea580c", "type": "color" },
         "focusRing": { "value": "#fb923c", "type": "color" }
+      },
+      "error": {
+        "contrast": { "value": "#ffffff", "type": "color" },
+        "fg": { "value": "#fca5a5", "type": "color" },
+        "subtle": { "value": "#300c0c", "type": "color" },
+        "muted": { "value": "#511111", "type": "color" },
+        "emphasized": { "value": "#991919", "type": "color" },
+        "solid": { "value": "#dc2626", "type": "color" },
+        "focusRing": { "value": "#f87171", "type": "color" }
+      },
+      "success": {
+        "contrast": { "value": "#282d33", "type": "color" },
+        "fg": { "value": "#86efac", "type": "color" },
+        "subtle": { "value": "#042713", "type": "color" },
+        "muted": { "value": "#124a28", "type": "color" },
+        "emphasized": { "value": "#116932", "type": "color" },
+        "solid": { "value": "#4ade80", "type": "color" },
+        "focusRing": { "value": "#4ade80", "type": "color" }
       }
     }
   }

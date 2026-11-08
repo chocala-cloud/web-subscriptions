@@ -172,6 +172,32 @@
         "900": { "value": "#3e4042", "type": "color" },
         "950": { "value": "#292b2c", "type": "color" }
       },
+      "dusk": {
+        "50": { "value": "#f2f4f8", "type": "color" },
+        "100": { "value": "#e1e7ef", "type": "color" },
+        "200": { "value": "#c7d1e1", "type": "color" },
+        "300": { "value": "#a5b7cf", "type": "color" },
+        "400": { "value": "#849cbd", "type": "color" },
+        "500": { "value": "#607ea9", "type": "color" },
+        "600": { "value": "#4f6b92", "type": "color" },
+        "700": { "value": "#425a7b", "type": "color" },
+        "800": { "value": "#364963", "type": "color" },
+        "900": { "value": "#2b3a50", "type": "color" },
+        "950": { "value": "#202c3c", "type": "color" }
+      },
+      "graphite": {
+        "50": { "value": "#f4f5f6", "type": "color" },
+        "100": { "value": "#e5e8eb", "type": "color" },
+        "200": { "value": "#ced3d9", "type": "color" },
+        "300": { "value": "#b2b9c2", "type": "color" },
+        "400": { "value": "#959fac", "type": "color" },
+        "500": { "value": "#768293", "type": "color" },
+        "600": { "value": "#636e7e", "type": "color" },
+        "700": { "value": "#535c6a", "type": "color" },
+        "800": { "value": "#434b56", "type": "color" },
+        "900": { "value": "#363c45", "type": "color" },
+        "950": { "value": "#282d33", "type": "color" }
+      },
       "white": { "value": "#ffffff", "type": "color" },
       "black": { "value": "#000000", "type": "color" }
     },
