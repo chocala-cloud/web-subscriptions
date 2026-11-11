@@ -26,24 +26,13 @@ describe('BffPersonClient', () => {
     [409, 'exists'],
     [400, 'rejected'],
     [401, 'unauthenticated'],
+    [403, 'failed'],
     [500, 'failed'],
   ] as const)('reads %i as %s', async (status, result) => {
-    stubFetch(empty(status));
+    const fetchMock = stubFetch(empty(status));
 
     await expect(new BffPersonClient().create(details)).resolves.toBe(result);
-  });
-
-  it('asks the session endpoint after a 403 and reads a lost session', async () => {
-    const fetchMock = stubFetch(empty(403), empty(401));
-
-    await expect(new BffPersonClient().create(details)).resolves.toBe('unauthenticated');
-    expect(fetchMock.mock.calls[1]?.[0]).toBe('/api/auth/session');
-  });
-
-  it('reads a 403 with a live session as a failure', async () => {
-    stubFetch(empty(403), json(200, {}));
-
-    await expect(new BffPersonClient().create(details)).resolves.toBe('failed');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('reads a network failure as a failure', async () => {

@@ -1,10 +1,10 @@
 import type { Session } from '../../model/session';
 
-export type LinkPersonOutputValue =
+export type RefreshUntilPersonLinkedOutputValue =
   | { status: 'linked'; session: Session }
   | { status: 'unauthenticated' }
   | { status: 'pending' };
 
-export interface LinkPersonPort {
-  handle(): Promise<LinkPersonOutputValue>;
+export interface RefreshUntilPersonLinkedPort {
+  handle(): Promise<RefreshUntilPersonLinkedOutputValue>;
 }

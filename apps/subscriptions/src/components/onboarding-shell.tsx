@@ -1,23 +1,17 @@
+import type { OnboardingStep } from '@repo/core/session';
 import { Box, Card, Flex, Heading, Text, VStack } from '@repo/ui';
 import type { ReactNode } from 'react';
 import { AppHeader } from '@/components/app-header';
-import { type OnboardingStep, OnboardingStepper } from '@/components/onboarding-stepper';
+import { OnboardingStepper } from '@/components/onboarding-stepper';
 
 export interface OnboardingShellProps {
   step: OnboardingStep;
   title: string;
   description: string;
-  hero?: ReactNode;
   children: ReactNode;
 }
 
-export function OnboardingShell({
-  step,
-  title,
-  description,
-  hero,
-  children,
-}: OnboardingShellProps) {
+export function OnboardingShell({ step, title, description, children }: OnboardingShellProps) {
   return (
     <Box minH="100vh" bg="bg.canvas">
       <AppHeader />
@@ -25,8 +19,7 @@ export function OnboardingShell({
         <Card w="full" maxW="640px" borderRadius="2xl" shadow="lg" p={{ base: 6, md: 10 }}>
           <VStack alignItems="stretch" gap={8}>
             <OnboardingStepper step={step} />
-            {hero}
-            <VStack alignItems="start" gap={2} textAlign={step === 'done' ? 'center' : 'start'}>
+            <VStack alignItems="start" gap={2}>
               <Heading
                 as="h1"
                 fontSize="3xl"

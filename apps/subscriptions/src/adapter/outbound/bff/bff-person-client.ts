@@ -18,8 +18,6 @@ export class BffPersonClient implements PersonClient {
           return 'rejected';
         case 401:
           return 'unauthenticated';
-        case 403:
-          return (await sessionIsGone()) ? 'unauthenticated' : 'failed';
         default:
           return 'failed';
       }
@@ -27,10 +25,4 @@ export class BffPersonClient implements PersonClient {
       return 'failed';
     }
   }
-}
-
-// Spec 90: a 403 from the authorizer is a lost session or "no access"; only the session endpoint tells
-async function sessionIsGone(): Promise<boolean> {
-  const response = await fetch('/api/auth/session', { cache: 'no-store' });
-  return response.status === 401;
 }

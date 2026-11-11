@@ -2,7 +2,6 @@
 
 import { Box, Button, Field, Grid, Input, NativeSelect, Text, VStack } from '@repo/ui';
 import type { FormEvent, ReactNode } from 'react';
-import { ONBOARDING_PATH } from '@/adapter/inbound/paths';
 import type { Country } from '@/adapter/inbound/ui/countries';
 
 const INDUSTRIES = [
@@ -215,14 +214,9 @@ export function OrganizationForm({ countries, currencies }: OrganizationFormProp
         </VStack>
 
         <VStack alignItems="stretch" gap={4}>
-          <Box display="flex" gap={3}>
-            <Button asChild size="lg" variant="outline" colorScheme="secondary">
-              <a href={ONBOARDING_PATH}>Back</a>
-            </Button>
-            <Button type="submit" size="lg" flex="1">
-              Create organization
-            </Button>
-          </Box>
+          <Button type="submit" size="lg" w="full">
+            Create organization
+          </Button>
           <Text textAlign="center" fontSize="sm" color="fg.muted">
             You can change these details later in Settings.
           </Text>

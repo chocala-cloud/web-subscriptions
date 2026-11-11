@@ -9,7 +9,11 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'lcov', 'cobertura'],
       // Pages, components and composition run only inside Next: the E2E cover them
-      include: ['src/adapter/outbound/**/*.ts', 'src/adapter/inbound/ui/*.ts'],
+      include: [
+        'src/adapter/outbound/**/*.ts',
+        'src/adapter/inbound/ui/*.ts',
+        'src/adapter/inbound/next/*.ts',
+      ],
       exclude: ['**/__tests__/**'],
       thresholds: {
         lines: 80,

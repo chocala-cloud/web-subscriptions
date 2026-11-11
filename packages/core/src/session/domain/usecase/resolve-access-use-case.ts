@@ -14,8 +14,9 @@ export class ResolveAccessUseCase implements ResolveAccessPort {
       return { step: 'login' };
     }
     if (session.personId === null) {
-      return { step: 'onboarding', session };
+      return { step: 'person', session };
     }
-    return { step: 'ready', session };
+    // No organization API yet: every person still has an organization to create
+    return { step: 'organization', session };
   }
 }

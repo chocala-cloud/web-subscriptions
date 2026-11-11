@@ -123,18 +123,23 @@ adapters and wiring in the app; the code walkthrough is local, in `docs/guia-cod
   - `src/middleware.ts` only checks that the session cookie exists (`needsLogin()` in `@repo/utils`)
     and otherwise answers 307 to `/api/auth/login?returnTo=<page>`. The matcher skips `/api/*` and
     static files.
-  - Pages call `requirePerson(<page>)` or `requireOnboarding()`. Both run `ResolveAccessUseCase`
-    (ADR-013: the step is derived from the session, never stored) over `BffSessionClient`, which asks
-    `GET ${WEB_API_URL}/auth/session` forwarding the browser's `Cookie`. No session → login; no person
-    → `/onboarding`; a person on `/onboarding` → home. A BFF failure (5xx, timeout, unreadable body)
+  - Pages resolve the onboarding step with `ResolveAccessUseCase` (ADR-013: the step is derived from
+    the data, never stored) over `BffSessionClient`, which asks `GET ${WEB_API_URL}/auth/session`
+    forwarding the browser's `Cookie`: no session → login; no person → `person`; a person →
+    `organization` (there is no organization API yet, so nobody gets past it). Each step page calls
+    `requireOnboardingStep(<step>)`, which sends any other step to its own page; `/` and
+    `/onboarding` only call `redirectToCurrentStep()`. A BFF failure (5xx, timeout, unreadable body)
     is a `BackendServiceError`, never a trip to the login.
-  - **Onboarding** (`/onboarding`, one screen): the form asks for what `CreatePerson` needs (first
-    name, optional last name, email prefilled from `GET ${WEB_API_URL}/v1/identities/me`, empty if
-    that fails, and nationality from the 249 ISO 3166-1 codes, named on the server). It posts
-    `/api/v1/people`; on `201` or `409` the same screen repeats `POST /api/auth/refresh` until the
-    session carries the `personId`, one call at a time with backoff (`PERSON_LINK_BACKOFF_MS`), then
-    goes home or offers **Try again**, which repeats only the link. A `403` asks `/api/auth/session`
-    whether the session is gone (spec 90).
+  - **Person step** (`/onboarding/person`): the form asks for what `CreatePerson` needs (first name,
+    optional last name, email prefilled from `GET ${WEB_API_URL}/v1/identities/me`, empty if that
+    fails, and nationality from the 249 ISO 3166-1 codes, named on the server). It posts
+    `/api/v1/people`; on `201` or `409` it repeats `POST /api/auth/refresh`
+    (`RefreshUntilPersonLinkedUseCase`) until the session carries the `personId`, one call at a time
+    with backoff (`PERSON_LINK_BACKOFF_MS`), then goes to the organization step or offers
+    **Try again**, which repeats only the refresh. A `401` (no session, or one the BFF's authorizer
+    no longer accepts) goes to the login; a `403` is a refusal, not a lost session.
+  - **Organization step** (`/onboarding/organization`): the form is visual only until the
+    organization API exists; **Create organization** does nothing.
   - **Sign out** is a form `POST /api/auth/logout`, not `fetch`: only a navigation follows the BFF's
     302 to Cognito's logout.
   - With `NEXT_PUBLIC_MOCK_MODE=true` the composition uses the mock adapters (always signed in, with a

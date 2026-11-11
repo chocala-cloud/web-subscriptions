@@ -1,16 +1,18 @@
+import type { OnboardingStep } from '@repo/core/session';
 import { Box, Grid, HStack, Text, VStack } from '@repo/ui';
 
-const STEPS = ['Your details', 'Your organization'] as const;
-
-export type OnboardingStep = 1 | 2 | 'done';
+const STEPS: readonly { step: OnboardingStep; label: string }[] = [
+  { step: 'person', label: 'Your details' },
+  { step: 'organization', label: 'Your organization' },
+];
 
 export interface OnboardingStepperProps {
   step: OnboardingStep;
 }
 
 export function OnboardingStepper({ step }: OnboardingStepperProps) {
-  const reached = step === 'done' ? STEPS.length : step;
-  const caption = step === 'done' ? 'All set' : `Step ${step} of ${STEPS.length}`;
+  const current = STEPS.findIndex((item) => item.step === step) + 1;
+  const caption = `Step ${current} of ${STEPS.length}`;
 
   return (
     <VStack
@@ -18,7 +20,7 @@ export function OnboardingStepper({ step }: OnboardingStepperProps) {
       aria-label="Onboarding progress"
       aria-valuemin={0}
       aria-valuemax={STEPS.length}
-      aria-valuenow={reached}
+      aria-valuenow={current}
       aria-valuetext={caption}
       alignItems="stretch"
       gap="10px"
@@ -27,10 +29,10 @@ export function OnboardingStepper({ step }: OnboardingStepperProps) {
         {caption}
       </Text>
       <Grid templateColumns={`repeat(${STEPS.length}, minmax(0, 1fr))`} gap={2}>
-        {STEPS.map((label, index) => {
+        {STEPS.map(({ label }, index) => {
           const position = index + 1;
-          const isReached = position <= reached;
-          const isDone = step === 'done' || position < step;
+          const isReached = position <= current;
+          const isDone = position < current;
           return (
             <VStack key={label} alignItems="stretch" gap={2}>
               <Box h="6px" borderRadius="full" bg={isReached ? 'primary.solid' : 'primary.muted'} />
@@ -38,7 +40,7 @@ export function OnboardingStepper({ step }: OnboardingStepperProps) {
                 gap="6px"
                 fontSize="sm"
                 color={isReached ? 'fg.default' : 'fg.muted'}
-                fontWeight={position === step ? 'semibold' : 'normal'}
+                fontWeight={position === current ? 'semibold' : 'normal'}
               >
                 {isDone && (
                   <Box as="span" color="primary.solid" display="inline-flex" aria-hidden>

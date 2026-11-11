@@ -6,7 +6,7 @@ cannot import Next, React or `fetch`; adapters and wiring live in the app.
 
 | Module | Use cases (inbound ports) | Outbound ports |
 |---|---|---|
-| `session` | `ResolveAccessUseCase` (login / onboarding / ready, ADR-013), `LinkPersonUseCase` (refresh with backoff, one run at a time) | `SessionClient`, `SessionRefreshClient` |
+| `session` | `ResolveAccessUseCase` (login / person / organization step, ADR-013), `RefreshUntilPersonLinkedUseCase` (refreshes the session with backoff until it carries the `personId`, one run at a time) | `SessionClient`, `SessionRefreshClient` |
 | `onboarding` | `CreatePersonUseCase` (create, then wait for the link), `PrefillPersonUseCase` | `PersonClient`, `IdentityClient` |
 
 Layout per module, as in `cdk-bff-subscriptions` and `cdk-modulith-core`:
