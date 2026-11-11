@@ -1,15 +1,15 @@
 'use client';
 
 import type { CreatePersonOutputValue } from '@repo/core/onboarding';
-import { Alert, Button, Field, Flex, Grid, Input, NativeSelect, Text, VStack } from '@repo/ui';
+import { Alert, Button, Field, Grid, Input, NativeSelect, Text, VStack } from '@repo/ui';
 import { buildLoginPath } from '@repo/utils';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
-import { HOME_PATH, ONBOARDING_PATH } from '@/adapter/inbound/paths';
+import { ONBOARDING_ORGANIZATION_PATH, ONBOARDING_PATH } from '@/adapter/inbound/paths';
 import type { Country } from '@/adapter/inbound/ui/countries';
 import { personFormSchema } from '@/adapter/inbound/ui/person-form-schema';
-import { createPerson, linkPerson } from '@/composition/browser';
+import { createPerson, refreshUntilPersonLinked } from '@/composition/browser';
 
 type FieldName = 'firstName' | 'lastName' | 'email' | 'nationality';
 type FieldErrors = Partial<Record<FieldName, string>>;
@@ -19,15 +19,6 @@ const FAILURE_MESSAGES = {
   rejected: "We couldn't save your details. Check them and try again.",
   failed: 'Something went wrong. Try again in a moment.',
 } as const;
-
-// Visual only until the person API takes a phone: not validated or sent
-const PHONE_PREFIXES = [
-  { code: 'ES', prefix: '+34' },
-  { code: 'PT', prefix: '+351' },
-  { code: 'FR', prefix: '+33' },
-  { code: 'GB', prefix: '+44' },
-  { code: 'CL', prefix: '+56' },
-] as const;
 
 export interface PersonFormProps {
   defaultEmail: string;
@@ -43,7 +34,7 @@ export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
 
   function settle({ status }: CreatePersonOutputValue) {
     if (status === 'linked') {
-      router.replace(HOME_PATH);
+      router.replace(ONBOARDING_ORGANIZATION_PATH);
     } else if (status === 'unauthenticated') {
       window.location.assign(buildLoginPath(ONBOARDING_PATH));
     } else if (status === 'pending') {
@@ -78,7 +69,7 @@ export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
 
   async function retryLink() {
     setPhase('busy');
-    settle(await linkPerson.handle());
+    settle(await refreshUntilPersonLinked.handle());
   }
 
   if (phase === 'pending') {
@@ -131,30 +122,6 @@ export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
             ) : (
               <Field.HelperText>From your account. You can change it.</Field.HelperText>
             )}
-          </Field.Root>
-
-          <Field.Root required disabled={busy} gridColumn="1 / -1">
-            <Field.Label>
-              Phone <Field.RequiredIndicator />
-            </Field.Label>
-            <Flex gap={2} w="full">
-              <NativeSelect.Root w="128px" flexShrink={0}>
-                <NativeSelect.Field name="phonePrefix" aria-label="Country code" defaultValue="+34">
-                  {PHONE_PREFIXES.map(({ code, prefix }) => (
-                    <option key={code} value={prefix}>
-                      {code} {prefix}
-                    </option>
-                  ))}
-                </NativeSelect.Field>
-                <NativeSelect.Indicator />
-              </NativeSelect.Root>
-              <Input
-                name="phone"
-                type="tel"
-                autoComplete="tel-national"
-                placeholder="612 345 678"
-              />
-            </Flex>
           </Field.Root>
 
           <Field.Root

@@ -60,34 +60,54 @@ async function fakeRefresh(
   return stats;
 }
 
-const HOME_HEADING = 'My subscription';
+const ORGANIZATION_HEADING = 'Your organization';
 
-test.describe('Onboarding', () => {
-  test('sends a session without a person from home to the onboarding', async ({ request }) => {
-    const response = await request.get('/', {
-      headers: { cookie: `${SESSION}=unlinked` },
+test.describe('Onboarding steps', () => {
+  for (const [from, session, to] of [
+    ['/', 'unlinked', '/onboarding/person'],
+    ['/onboarding', 'unlinked', '/onboarding/person'],
+    ['/onboarding', 'linked', '/onboarding/organization'],
+    ['/onboarding/person', 'linked', '/onboarding/organization'],
+    ['/onboarding/organization', 'unlinked', '/onboarding/person'],
+  ] as const) {
+    test(`sends the ${session} session from ${from} to ${to}`, async ({ request }) => {
+      const response = await request.get(from, {
+        headers: { cookie: `${SESSION}=${session}` },
+        maxRedirects: 0,
+      });
+
+      expect(response.status()).toBe(307);
+      expect(response.headers().location).toBe(to);
+    });
+  }
+
+  test('sends a session the BFF no longer knows to the login, back to the step', async ({
+    request,
+  }) => {
+    const response = await request.get('/onboarding/organization', {
+      headers: { cookie: `${SESSION}=revoked` },
       maxRedirects: 0,
     });
 
-    expect(response.status()).toBe(307);
-    expect(response.headers().location).toBe('/onboarding');
+    expect(response.headers().location).toBe(
+      '/api/auth/login?returnTo=%2Fonboarding%2Forganization'
+    );
   });
+});
 
-  test('sends a person who already has one home', async ({ request }) => {
-    const response = await request.get('/onboarding', {
-      headers: { cookie: `${SESSION}=linked` },
-      maxRedirects: 0,
-    });
-
-    expect(response.headers().location).toBe('/');
-  });
-
-  test('prefills the email of the identity', async ({ page, context, baseURL }) => {
+test.describe('Person step', () => {
+  test('prefills the email of the identity and asks for no phone', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
     await signIn(context, baseURL, 'unlinked');
-    await page.goto('/onboarding');
+    await page.goto('/onboarding/person');
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your details');
+    await expect(page.getByText('Step 1 of 2')).toBeVisible();
     await expect(page.getByLabel('Email')).toHaveValue('ada@example.com');
+    await expect(page.getByLabel('Phone')).toHaveCount(0);
   });
 
   test('leaves the email to the user when the identity cannot be read', async ({
@@ -96,7 +116,7 @@ test.describe('Onboarding', () => {
     baseURL,
   }) => {
     await signIn(context, baseURL, 'orphan');
-    await page.goto('/onboarding');
+    await page.goto('/onboarding/person');
 
     await expect(page.getByLabel('Email')).toHaveValue('');
     await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
@@ -105,7 +125,7 @@ test.describe('Onboarding', () => {
   test('checks the details before sending them', async ({ page, context, baseURL }) => {
     await signIn(context, baseURL, 'unlinked');
     const bodies = await fakeCreatePerson(page, 201);
-    await page.goto('/onboarding');
+    await page.goto('/onboarding/person');
 
     await page.getByRole('button', { name: 'Continue' }).click();
 
@@ -114,7 +134,7 @@ test.describe('Onboarding', () => {
     expect(bodies).toHaveLength(0);
   });
 
-  test('creates the person and waits for the link before going home', async ({
+  test('creates the person and waits for the link before the organization step', async ({
     page,
     context,
     baseURL,
@@ -122,12 +142,12 @@ test.describe('Onboarding', () => {
     await signIn(context, baseURL, 'unlinked');
     const bodies = await fakeCreatePerson(page, 201);
     const refresh = await fakeRefresh(page, context, baseURL, ['unlinked', 'linked']);
-    await page.goto('/onboarding');
+    await page.goto('/onboarding/person');
 
     await fillDetails(page);
     await page.getByRole('button', { name: 'Continue' }).click();
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(HOME_HEADING);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ORGANIZATION_HEADING);
     expect(bodies).toEqual([
       { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', nationality: 'GB' },
     ]);
@@ -138,12 +158,12 @@ test.describe('Onboarding', () => {
     await signIn(context, baseURL, 'unlinked');
     await fakeCreatePerson(page, 409);
     await fakeRefresh(page, context, baseURL, ['linked']);
-    await page.goto('/onboarding');
+    await page.goto('/onboarding/person');
 
     await fillDetails(page);
     await page.getByRole('button', { name: 'Continue' }).click();
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(HOME_HEADING);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ORGANIZATION_HEADING);
   });
 
   test('stops with an error after the last attempt and retries the link on demand', async ({
@@ -154,7 +174,7 @@ test.describe('Onboarding', () => {
     await signIn(context, baseURL, 'unlinked');
     const bodies = await fakeCreatePerson(page, 201);
     const refresh = await fakeRefresh(page, context, baseURL, Array(ATTEMPTS).fill('unlinked'));
-    await page.goto('/onboarding');
+    await page.goto('/onboarding/person');
 
     await fillDetails(page);
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -167,7 +187,7 @@ test.describe('Onboarding', () => {
     refresh.answers.push('linked');
     await retry.click();
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(HOME_HEADING);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ORGANIZATION_HEADING);
     expect(refresh.calls).toBe(ATTEMPTS + 1);
     expect(bodies).toHaveLength(1);
   });
@@ -179,13 +199,13 @@ test.describe('Onboarding', () => {
   }) => {
     await signIn(context, baseURL, 'unlinked');
     await fakeCreatePerson(page, 400);
-    await page.goto('/onboarding');
+    await page.goto('/onboarding/person');
 
     await fillDetails(page);
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page.getByText("We couldn't save your details")).toBeVisible();
-    await expect(page).toHaveURL('/onboarding');
+    await expect(page).toHaveURL('/onboarding/person');
     await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
   });
 
@@ -195,17 +215,39 @@ test.describe('Onboarding', () => {
     baseURL,
   }) => {
     await signIn(context, baseURL, 'unlinked');
-    await fakeCreatePerson(page, 403);
-    await page.route('**/api/auth/session', (route) => route.fulfill({ status: 401 }));
+    await fakeCreatePerson(page, 401);
     await page.route('**/api/auth/login?*', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<h1>Login</h1>' })
     );
-    await page.goto('/onboarding');
+    await page.goto('/onboarding/person');
 
     await fillDetails(page);
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page).toHaveURL('/api/auth/login?returnTo=%2Fonboarding');
+  });
+
+  test('reads a forbidden creation as a failure, not as a lost session', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await signIn(context, baseURL, 'unlinked');
+    await fakeCreatePerson(page, 403);
+    const sessionChecks: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/auth/session')) {
+        sessionChecks.push(request.url());
+      }
+    });
+    await page.goto('/onboarding/person');
+
+    await fillDetails(page);
+    await page.getByRole('button', { name: 'Continue' }).click();
+
+    await expect(page.getByText('Something went wrong')).toBeVisible();
+    await expect(page).toHaveURL('/onboarding/person');
+    expect(sessionChecks).toHaveLength(0);
   });
 
   test('sends a session lost while linking to the login', async ({ page, context, baseURL }) => {
@@ -215,11 +257,38 @@ test.describe('Onboarding', () => {
     await page.route('**/api/auth/login?*', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<h1>Login</h1>' })
     );
-    await page.goto('/onboarding');
+    await page.goto('/onboarding/person');
 
     await fillDetails(page);
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page).toHaveURL('/api/auth/login?returnTo=%2Fonboarding');
+  });
+});
+
+test.describe('Organization step', () => {
+  test('shows the organization form, whose button does nothing yet', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await signIn(context, baseURL, 'linked');
+    const apiCalls: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/')) {
+        apiCalls.push(request.url());
+      }
+    });
+    await page.goto('/onboarding/organization');
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ORGANIZATION_HEADING);
+    await expect(page.getByText('Step 2 of 2')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Back' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Create organization' }).click();
+
+    await expect(page).toHaveURL('/onboarding/organization');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ORGANIZATION_HEADING);
+    expect(apiCalls).toHaveLength(0);
   });
 });

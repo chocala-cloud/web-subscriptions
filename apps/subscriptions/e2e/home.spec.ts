@@ -4,12 +4,14 @@ import { buildCookieName } from '@repo/utils';
 const SESSION = buildCookieName('session');
 
 test.describe('Subscriptions', () => {
-  test('renders the home page for a session the BFF knows', async ({ page, context, baseURL }) => {
-    await context.addCookies([{ name: SESSION, value: 'linked', url: baseURL }]);
-    await page.goto('/');
+  test('sends every signed-in person to the onboarding, for now', async ({ request }) => {
+    const response = await request.get('/', {
+      headers: { cookie: `${SESSION}=linked` },
+      maxRedirects: 0,
+    });
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('My subscription');
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    expect(response.status()).toBe(307);
+    expect(response.headers().location).toBe('/onboarding/organization');
   });
 
   test('sends visitors without a session to the BFF login', async ({ request }) => {
@@ -53,7 +55,7 @@ test.describe('Subscriptions', () => {
     await page.route('**/api/auth/logout', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<h1>Signed out</h1>' })
     );
-    await page.goto('/');
+    await page.goto('/onboarding/organization');
 
     await page.getByRole('button', { name: 'Sign out' }).click();
 

@@ -20,18 +20,18 @@ describe('ResolveAccessUseCase', () => {
     });
   });
 
-  it('sends a session without a person to the onboarding', async () => {
+  it('sends a session without a person to the person step', async () => {
     const unlinked = { ...session, personId: null };
 
     await expect(new ResolveAccessUseCase(clientFinding(unlinked)).handle()).resolves.toEqual({
-      step: 'onboarding',
+      step: 'person',
       session: unlinked,
     });
   });
 
-  it('lets a session with a person in', async () => {
+  it('sends a session with a person to the organization step', async () => {
     await expect(new ResolveAccessUseCase(clientFinding(session)).handle()).resolves.toEqual({
-      step: 'ready',
+      step: 'organization',
       session,
     });
   });
