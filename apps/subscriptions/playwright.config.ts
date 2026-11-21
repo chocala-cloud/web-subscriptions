@@ -1,8 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
+import { MOCK_USER } from './e2e/mock/mock-user';
 
 const PORT = 3001;
+const MOCK_PORT = 3002;
 const FAKE_BFF_PORT = 3101;
+const LANDING_URL = 'http://localhost:3000';
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || `http://localhost:${PORT}`;
+
+// Not via pnpm: pnpm doesn't forward SIGTERM and leaves the server orphaned
+const nextServer = (port: number) =>
+  `./node_modules/.bin/next ${process.env.CI ? 'start' : 'dev'} --port ${port}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -12,12 +19,27 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [['html', { outputFolder: 'playwright-report', open: 'never' }], ['list']],
   use: {
-    baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'bff',
+      testIgnore: /\/mock\//,
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    // A deployed app is never in mock mode: against PLAYWRIGHT_BASE_URL only the BFF project runs
+    ...(process.env.PLAYWRIGHT_BASE_URL
+      ? []
+      : [
+          {
+            name: 'mock',
+            testMatch: /\/mock\/.*\.spec\.ts$/,
+            use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${MOCK_PORT}` },
+          },
+        ]),
+  ],
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : [
@@ -28,17 +50,33 @@ export default defineConfig({
           reuseExistingServer: !process.env.CI,
         },
         {
-          // Not via pnpm: pnpm doesn't forward SIGTERM and leaves the server orphaned
-          command: `./node_modules/.bin/next ${process.env.CI ? 'start' : 'dev'} --port ${PORT}`,
-          // Over the developer's .env.local: the E2E needs the BFF path, never mock mode
+          command: nextServer(PORT),
+          // Over the developer's .env.local: this project needs the BFF path, never mock mode
           env: {
-            NEXT_PUBLIC_LANDING_URL: 'http://localhost:3000',
+            NEXT_PUBLIC_LANDING_URL: LANDING_URL,
             NEXT_PUBLIC_MOCK_MODE: 'false',
             WEB_API_URL: `http://localhost:${FAKE_BFF_PORT}`,
           },
           gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
           // Not `url`: it follows the middleware redirect to /api, which only exists behind Amplify
           port: PORT,
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+        },
+        {
+          // In CI it serves the mock build of `pnpm build:mock` (.next-mock)
+          command: nextServer(MOCK_PORT),
+          env: {
+            NEXT_PUBLIC_LANDING_URL: LANDING_URL,
+            NEXT_PUBLIC_MOCK_MODE: 'true',
+            NEXT_DIST_DIR: '.next-mock',
+            MOCK_USER_EMAIL: MOCK_USER.email,
+            MOCK_USER_PASSWORD: MOCK_USER.password,
+            MOCK_USER_HAS_PERSON: 'false',
+            MOCK_LATENCY_MS: '0',
+          },
+          gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
+          port: MOCK_PORT,
           reuseExistingServer: !process.env.CI,
           timeout: 120_000,
         },

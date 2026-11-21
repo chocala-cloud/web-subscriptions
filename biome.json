@@ -168,6 +168,7 @@
       "**",
       "!**/node_modules",
       "!**/.next",
+      "!**/.next-mock",
       "!**/.turbo",
       "!**/build",
       "!**/coverage",

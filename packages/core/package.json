@@ -4,7 +4,6 @@
   "private": true,
   "description": "The web's hexagon: domain model, ports and use cases per module (no Next, React or I/O)",
   "exports": {
-    "./session": "./src/session/index.ts",
     "./onboarding": "./src/onboarding/index.ts"
   },
   "scripts": {

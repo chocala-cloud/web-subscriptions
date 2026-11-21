@@ -1,0 +1,32 @@
+import 'server-only';
+import type { PersonLookupClient, PersonLookupResult } from '@repo/core/onboarding';
+import { bffGet, failedWith } from './bff-get';
+import { personNotFoundBodySchema } from './bodies';
+
+const PATH = '/v1/people/me';
+
+export class BffPersonLookupClient implements PersonLookupClient {
+  constructor(
+    private readonly baseUrl: string | undefined,
+    private readonly cookieHeader: string | null
+  ) {}
+
+  async findMe(): Promise<PersonLookupResult> {
+    const response = await bffGet(this.baseUrl, PATH, this.cookieHeader);
+    if (response.ok) {
+      return 'found';
+    }
+    if (response.status === 401) {
+      return 'unauthenticated';
+    }
+    // The HTTP API answers its own 404 for a route it lacks: read that as a failure, not as no person
+    if (response.status === 404 && (await isPersonNotFound(response))) {
+      return 'missing';
+    }
+    throw failedWith(response, PATH);
+  }
+}
+
+async function isPersonNotFound(response: Response): Promise<boolean> {
+  return personNotFoundBodySchema.safeParse(await response.json().catch(() => null)).success;
+}

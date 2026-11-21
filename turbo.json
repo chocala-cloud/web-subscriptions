@@ -15,6 +15,11 @@
       "cache": false,
       "persistent": true
     },
+    "dev:remote": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
     "lint": {
       "dependsOn": ["^build"],
       "outputs": []

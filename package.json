@@ -11,6 +11,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:remote": "turbo run dev:remote",
     "lint": "turbo run lint",
     "format": "turbo run format",
     "format:write": "turbo run format:write",

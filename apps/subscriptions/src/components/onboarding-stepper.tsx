@@ -1,4 +1,4 @@
-import type { OnboardingStep } from '@repo/core/session';
+import type { OnboardingStep } from '@repo/core/onboarding';
 import { Box, Grid, HStack, Text, VStack } from '@repo/ui';
 
 const STEPS: readonly { step: OnboardingStep; label: string }[] = [

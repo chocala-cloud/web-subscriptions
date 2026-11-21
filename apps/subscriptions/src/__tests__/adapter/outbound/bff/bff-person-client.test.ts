@@ -23,7 +23,6 @@ describe('BffPersonClient', () => {
   });
 
   it.each([
-    [409, 'exists'],
     [400, 'rejected'],
     [401, 'unauthenticated'],
     [403, 'failed'],

@@ -88,6 +88,10 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # The mock project of the E2E serves a mock build (.next-mock), never what Amplify deploys
+      - name: Build the mock app
+        run: pnpm --filter @repo/subscriptions build:mock
+
       - name: Run E2E tests
         run: pnpm test:e2e
 

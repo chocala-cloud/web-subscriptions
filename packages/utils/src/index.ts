@@ -3,6 +3,9 @@ export {
   buildAuthUrls,
   buildLoginPath,
   LOGIN_PATH,
+  LOGOUT_PATH,
+  type LoginPathOptions,
+  MOCK_LOGIN_PATH,
 } from './auth/auth-urls';
 export { type NeedsLoginInput, needsLogin } from './auth/session';
 export {

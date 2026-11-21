@@ -69,4 +69,10 @@ test.describe('Subscriptions', () => {
 
     expect(response.status()).toBe(404);
   });
+
+  test('has no mock login outside mock mode', async ({ request }) => {
+    const response = await request.get('/mock/login', { maxRedirects: 0 });
+
+    expect(response.status()).toBe(404);
+  });
 });

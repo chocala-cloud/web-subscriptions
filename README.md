@@ -53,8 +53,40 @@ cp apps/subscriptions/.env.example apps/subscriptions/.env.local
 pnpm dev                   # landing :3000 · subscriptions :3001
 ```
 
+A new git worktree has no `.env.local`: copy them there too, or the landing fails with
+`NEXT_PUBLIC_SUBSCRIPTIONS_URL: Invalid input`.
+
 Never commit `.env*` files (except `.env.example`). Don't run `pnpm build` while `pnpm dev` is
 running: both write to each app's `.next/`.
+
+### Mock or real backend
+
+`NEXT_PUBLIC_MOCK_MODE` in both apps' `.env.local` (keep them equal) picks what the subscriptions app
+talks to. The `.env.example` files start in mock mode.
+
+| Mode | `.env.local` | Run | Sign in |
+|---|---|---|---|
+| **Mock** (visual work, no AWS) | `NEXT_PUBLIC_MOCK_MODE=true`, `MOCK_USER_*` | `pnpm dev` | `/mock/login` with `MOCK_USER_EMAIL` / `MOCK_USER_PASSWORD` |
+| **DEV** | `WEB_API_URL=<DEV api-url>` in the subscriptions app's | `pnpm dev:remote` | DEV's Cognito managed login, back to `https://localhost:3001` |
+| **Local backend** | `WEB_API_URL=http://localhost:<port>` in the subscriptions app's | `pnpm dev:remote` | Whatever that backend does |
+
+- **Mock**: every outbound port has a mock adapter in `src/adapter/outbound/mock/<module>/` over
+  one in-memory store of the dev server. Each sign-in starts its own fake user from the seed
+  (`MOCK_USER_HAS_PERSON` decides whether it already has a person); restarting the dev server signs
+  everyone out. `MOCK_LATENCY_MS` slows the forms down to show the loading states. There is no
+  sign-up: the landing's Sign up also goes to `/mock/login`.
+- **DEV or a local backend**: `next dev` proxies the browser's `/api/*` to `WEB_API_URL`, as
+  Amplify's rewrite does in DEV, so cookies and the onboarding work as deployed. `pnpm dev:remote`
+  turns mock mode off in both apps whatever their `.env.local` says, serves the subscriptions app on
+  `https://localhost:3001` (the BFF's cookies are `__Host-` and `Secure`) and points the landing at
+  it. The DEV URL: `aws ssm get-parameter --name
+  /avila-labs/development/cdk-bff-subscriptions/api-url --query Parameter.Value --output text
+  --profile avila-labs-dev`. The first run asks for your password to trust its local certificate
+  authority (mkcert).
+- **Signing in against DEV**: the proxy sends `X-Forwarded-Host: localhost:3001`, and DEV's BFF then
+  returns from Cognito to `https://localhost:3001/api/auth/callback` and from the logout to the
+  local landing, `http://localhost:3000` (AVL-44; PROD lists no localhost URL). Keep port 3001: it
+  is the only localhost callback DEV's Cognito client accepts.
 
 ## Commands
 
@@ -62,6 +94,8 @@ running: both write to each app's `.next/`.
 |---|---|
 | `pnpm dev` | All apps in dev mode (generates design tokens first) |
 | `pnpm --filter @repo/landing dev` | One app |
+| `pnpm dev:remote` | Both apps against the real backend at `WEB_API_URL` (mock off, subscriptions on `https://localhost:3001`) |
+| `pnpm --filter @repo/subscriptions build:mock` | A mock build in `.next-mock`, for the E2E |
 | `pnpm build` | Build packages + apps |
 | `pnpm lint` / `pnpm format:write` | Biome |
 | `pnpm type-check` | TypeScript |
@@ -99,8 +133,8 @@ names of `cdk-bff-subscriptions` and `cdk-modulith-core`:
 |---|---|
 | Domain model, inbound ports (`*Port`, `*OutputValue`), outbound ports (`*Client`), use cases | `packages/core/src/<module>/domain/{model,port/{inbound,outbound},usecase}` |
 | Inbound adapters | `apps/subscriptions/src/app` (routes), `src/middleware.ts`, `src/adapter/inbound/{next,ui}` (redirects, forms and their validation) |
-| Outbound adapters | `src/adapter/outbound/bff` (BFF clients: SSR via `WEB_API_URL`, browser via `/api/*`) and `src/adapter/outbound/mock` (`NEXT_PUBLIC_MOCK_MODE`) |
-| Composition roots | `src/composition/server.ts` (per request, React `cache`) and `src/composition/browser.ts` (module scope) |
+| Outbound adapters | `src/adapter/outbound/bff` (BFF clients: SSR via `WEB_API_URL`, browser via `/api/*`) and `src/adapter/outbound/mock/<module>` (`NEXT_PUBLIC_MOCK_MODE`, see [Mock or real backend](#mock-or-real-backend)) |
+| Composition roots | `src/composition/server.ts` (per request, React `cache`) and `src/composition/browser.ts` (module scope). Each builds its clients with a BFF and a mock factory typed by one interface, so a port without its mock fails the type check |
 
 `@repo/core` has no dependencies and compiles without DOM types, so the domain cannot import Next,
 React or `fetch`: the package boundary is what enforces the rule. Wire formats (Zod) and form
@@ -114,7 +148,7 @@ adapters and wiring in the app; the code walkthrough is local, in `docs/guia-cod
 - **landing (3000)**: public site (service offering, plans, CTA), static-first and indexable, always
   in light mode. Sign in / Sign up link to `<subscriptions>/api/auth/login` (`?screen=signup` for
   sign-up), where cdk-bff-subscriptions starts the Cognito managed-login flow; with `NEXT_PUBLIC_MOCK_MODE=true`
-  both go straight to the subscriptions app.
+  both go to the subscriptions app's `/mock/login`.
 - **subscriptions (3001)**: authenticated area, not indexed. Authentication is a BFF in the
   `cdk-bff-subscriptions` repo: `lambda-auth` runs the OAuth 2.0 flow with **Cognito managed login**,
   keeps the tokens in DynamoDB and sets the session cookie `__Host-avl-session`. The browser calls
@@ -124,30 +158,37 @@ adapters and wiring in the app; the code walkthrough is local, in `docs/guia-cod
     and otherwise answers 307 to `/api/auth/login?returnTo=<page>`. The matcher skips `/api/*` and
     static files.
   - Pages resolve the onboarding step with `ResolveAccessUseCase` (ADR-013: the step is derived from
-    the data, never stored) over `BffSessionClient`, which asks `GET ${WEB_API_URL}/auth/session`
-    forwarding the browser's `Cookie`: no session → login; no person → `person`; a person →
-    `organization` (there is no organization API yet, so nobody gets past it). Each step page calls
+    the data, never stored) over `BffPersonLookupClient`, which asks `GET ${WEB_API_URL}/v1/people/me`
+    (cdk-modulith-core) forwarding the browser's `Cookie`: `401` → login; `404` with
+    `code: person_not_found` → `person`; `200` → `organization` (there is no organization API yet, so
+    nobody gets past it). The session's `personId` says nothing here: since AVL-16 every identity has
+    one from the start. A `404` without that code (the HTTP API's own, for a route it lacks) is a
+    failure, so a missing route cannot loop the user between the steps. Each step page calls
     `requireOnboardingStep(<step>)`, which sends any other step to its own page; `/` and
     `/onboarding` only call `redirectToCurrentStep()`. A BFF failure (5xx, timeout, unreadable body)
     is a `BackendServiceError`, never a trip to the login.
   - **Person step** (`/onboarding/person`): the form asks for what `CreatePerson` needs (first name,
     optional last name, email prefilled from `GET ${WEB_API_URL}/v1/identities/me`, empty if that
     fails, and nationality from the 249 ISO 3166-1 codes, named on the server). It posts
-    `/api/v1/people`; on `201` or `409` it repeats `POST /api/auth/refresh`
-    (`RefreshUntilPersonLinkedUseCase`) until the session carries the `personId`, one call at a time
-    with backoff (`PERSON_LINK_BACKOFF_MS`), then goes to the organization step or offers
-    **Try again**, which repeats only the refresh. A `401` (no session, or one the BFF's authorizer
-    no longer accepts) goes to the login; a `403` is a refusal, not a lost session.
+    `/api/v1/people` and on `201` goes straight to the organization step: the core creates the person
+    in one idempotent conditional write (a repeated post answers `201` with the same person), and
+    `GET /v1/people/me` reads it strongly consistent, so there is nothing to wait for. A `401` (no
+    session, or one the BFF's authorizer no longer accepts) goes to the login; a `403` is a refusal,
+    not a lost session.
   - **Organization step** (`/onboarding/organization`): the form is visual only until the
     organization API exists; **Create organization** does nothing.
   - **Sign out** is a form `POST /api/auth/logout`, not `fetch`: only a navigation follows the BFF's
     302 to Cognito's logout.
-  - With `NEXT_PUBLIC_MOCK_MODE=true` the composition uses the mock adapters (always signed in, with a
-    person) and nothing calls the BFF; otherwise `WEB_API_URL` is required.
+  - With `NEXT_PUBLIC_MOCK_MODE=true` the composition uses the mock adapters and nothing calls the
+    BFF; otherwise `WEB_API_URL` is required. The mock's login (`app/mock/login/page.mock.tsx`) is a
+    route only in a mock build: `next.config.ts` adds the `mock.tsx` page extension only then, so
+    Amplify, where the flag is off, never serves it. Its server actions refuse to run outside mock
+    mode, since a server action is a public endpoint even when nothing calls it.
 
-  Locally `/api` doesn't exist (it lives behind Amplify): the E2E starts a fake BFF for the SSR
-  (`e2e/fake-bff.mjs`), fakes `/api/*` in the browser with `page.route`, and waits on the port
-  instead of `/`.
+  The E2E has two projects. `bff` runs against a fake BFF for the SSR (`e2e/fake-bff.mjs`) and fakes
+  the browser's `/api/*` with `page.route`; it also checks there is no `/mock/login`. `mock` walks
+  the onboarding against a mock build served from `.next-mock` (`pnpm build:mock` in CI). Both wait
+  on the port instead of `/`.
 
 ### Conventions
 
@@ -179,7 +220,17 @@ adapters and wiring in the app; the code walkthrough is local, in `docs/guia-cod
 | E2E | Playwright (Chromium) | `apps/*/e2e/` | `pnpm test:e2e` |
 | Visual | Storybook 10 (+ a11y addon) | `packages/ui/src/components/__stories__/` | `pnpm storybook` |
 
-Locally Playwright starts the dev server; in CI it runs against `next start` after `pnpm build`.
+Locally Playwright starts the dev servers; in CI it runs against `next start` after `pnpm build` and
+`pnpm --filter @repo/subscriptions build:mock`.
+
+### Debugging (Kiro or VS Code)
+
+`.vscode/launch.json` works in both editors (Kiro is built on Code OSS). In **Run and Debug**, start
+**Debug Both Apps (mock or .env.local)** or **Debug Both Apps (remote)**, the same as `pnpm dev` and
+`pnpm dev:remote`, and set breakpoints in server code: pages, adapters, composition, server
+actions. Each app runs through `pnpm --filter`, not turbo, so the debugger attaches to the Next
+server. Turbopack's source maps point at the files themselves, so no path mapping is needed.
+**Debug Browser (Chrome, 3000)** adds the client components.
 
 ### AWS access
 

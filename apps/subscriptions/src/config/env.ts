@@ -14,6 +14,12 @@ export const env = createEnv({
       WEB_API_URL: z.url().optional(),
 
       NEXT_PUBLIC_MOCK_MODE: z.stringbool().default(false),
+
+      // Mock mode only: the one user /mock/login accepts, and how slow the fake backend answers
+      MOCK_USER_EMAIL: z.email().default('ada@example.com'),
+      MOCK_USER_PASSWORD: z.string().min(1).default('chocala'),
+      MOCK_USER_HAS_PERSON: z.stringbool().default(false),
+      MOCK_LATENCY_MS: z.coerce.number().int().min(0).default(300),
     })
     .refine((vars) => vars.NEXT_PUBLIC_MOCK_MODE || vars.WEB_API_URL !== undefined, {
       message: 'required unless NEXT_PUBLIC_MOCK_MODE=true',
@@ -25,5 +31,9 @@ export const env = createEnv({
     COOKIE_PREFIX: process.env.COOKIE_PREFIX,
     WEB_API_URL: process.env.WEB_API_URL,
     NEXT_PUBLIC_MOCK_MODE: process.env.NEXT_PUBLIC_MOCK_MODE,
+    MOCK_USER_EMAIL: process.env.MOCK_USER_EMAIL,
+    MOCK_USER_PASSWORD: process.env.MOCK_USER_PASSWORD,
+    MOCK_USER_HAS_PERSON: process.env.MOCK_USER_HAS_PERSON,
+    MOCK_LATENCY_MS: process.env.MOCK_LATENCY_MS,
   },
 });
