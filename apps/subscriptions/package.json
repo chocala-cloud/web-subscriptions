@@ -5,7 +5,9 @@
   "description": "Subscriptions app: authenticated area (Amazon Cognito Hosted UI)",
   "scripts": {
     "dev": "next dev --turbopack --port 3001",
+    "dev:remote": "NEXT_PUBLIC_MOCK_MODE=false next dev --turbopack --port 3001 --experimental-https",
     "build": "next build",
+    "build:mock": "NEXT_PUBLIC_MOCK_MODE=true NEXT_DIST_DIR=.next-mock next build",
     "start": "next start --port 3001",
     "lint": "biome check .",
     "format": "biome format .",
@@ -17,7 +19,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report playwright-report",
-    "clean": "rm -rf .next .turbo node_modules coverage playwright-report test-results"
+    "clean": "rm -rf .next .next-mock .turbo node_modules coverage playwright-report test-results"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.37.0",

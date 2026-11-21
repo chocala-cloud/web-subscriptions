@@ -1,15 +1,17 @@
-import { CreatePersonUseCase } from '@repo/core/onboarding';
-import { RefreshUntilPersonLinkedUseCase } from '@repo/core/session';
+import { CreatePersonUseCase, type PersonClient } from '@repo/core/onboarding';
 import { BffPersonClient } from '@/adapter/outbound/bff/bff-person-client';
-import { BffSessionRefreshClient } from '@/adapter/outbound/bff/bff-session-refresh-client';
+import { MockPersonClient } from '@/adapter/outbound/mock/onboarding/mock-person-client';
+import { publicEnv } from '@/config/public-env';
 
-// Module scope: one instance per page, so a remount joins the run in flight instead of another
-export const refreshUntilPersonLinked = new RefreshUntilPersonLinkedUseCase(
-  new BffSessionRefreshClient(),
-  (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-);
+// Both factories return it: a port added here without its mock fails the type check
+interface BrowserClients {
+  person: PersonClient;
+}
 
-export const createPerson = new CreatePersonUseCase(
-  new BffPersonClient(),
-  refreshUntilPersonLinked
-);
+const bffBrowserClients = (): BrowserClients => ({ person: new BffPersonClient() });
+
+const mockBrowserClients = (): BrowserClients => ({ person: new MockPersonClient() });
+
+const clients = publicEnv.NEXT_PUBLIC_MOCK_MODE ? mockBrowserClients() : bffBrowserClients();
+
+export const createPerson = new CreatePersonUseCase(clients.person);

@@ -5,6 +5,7 @@
   "description": "Public landing site: service offering and entry point to sign-up",
   "scripts": {
     "dev": "next dev --turbopack --port 3000",
+    "dev:remote": "NEXT_PUBLIC_MOCK_MODE=false NEXT_PUBLIC_SUBSCRIPTIONS_URL=https://localhost:3001 next dev --turbopack --port 3000",
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "biome check .",

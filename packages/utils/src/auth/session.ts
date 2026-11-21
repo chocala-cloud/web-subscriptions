@@ -8,9 +8,7 @@ export interface NeedsLoginInput {
 }
 
 export function needsLogin({ protocol, hasCookie, prefix, mock }: NeedsLoginInput): boolean {
-  if (mock) {
-    return false;
-  }
-  const secure = protocol === 'https:';
+  // The mock login sets the plain name, even over HTTPS
+  const secure = !mock && protocol === 'https:';
   return !hasCookie(buildCookieName('session', { prefix, secure }));
 }

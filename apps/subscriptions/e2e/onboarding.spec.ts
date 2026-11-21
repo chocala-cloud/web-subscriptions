@@ -1,18 +1,7 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-import { PERSON_LINK_BACKOFF_MS } from '@repo/core/session';
 import { buildCookieName } from '@repo/utils';
 
 const SESSION = buildCookieName('session');
-const ATTEMPTS = PERSON_LINK_BACKOFF_MS.length + 1;
-const BACKOFF_TOTAL_MS = PERSON_LINK_BACKOFF_MS.reduce((total, ms) => total + ms, 0);
-
-const sessionBody = (personId: string | null) => ({
-  identityId: 'identity-2',
-  personId,
-  expiresAt: '2099-01-01T00:00:00.000Z',
-});
-
-type RefreshAnswer = 'linked' | 'unlinked' | 'unauthenticated';
 
 const signIn = (context: BrowserContext, baseURL: string | undefined, value: string) =>
   context.addCookies([{ name: SESSION, value, url: baseURL }]);
@@ -23,41 +12,23 @@ async function fillDetails(page: Page) {
   await page.getByLabel('Nationality').selectOption('GB');
 }
 
-// The browser calls /api/* itself, so these routes are faked in the page, not in the fake BFF
-async function fakeCreatePerson(page: Page, status: number) {
+// The browser calls /api/* itself, so this route is faked in the page, not in the fake BFF
+async function fakeCreatePerson(
+  page: Page,
+  status: number,
+  context?: BrowserContext,
+  baseURL?: string
+) {
   const bodies: unknown[] = [];
   await page.route('**/api/v1/people', async (route) => {
     bodies.push(route.request().postDataJSON());
+    if (status === 201 && context) {
+      // The fake BFF keeps no state: from now on this browser holds a session whose person exists
+      await signIn(context, baseURL, 'linked');
+    }
     await route.fulfill({ status, json: {} });
   });
   return bodies;
-}
-
-async function fakeRefresh(
-  page: Page,
-  context: BrowserContext,
-  baseURL: string | undefined,
-  answers: RefreshAnswer[]
-) {
-  const stats = { calls: 0, inFlight: 0, maxInFlight: 0, answers };
-  await page.route('**/api/auth/refresh', async (route) => {
-    stats.calls++;
-    stats.inFlight++;
-    stats.maxInFlight = Math.max(stats.maxInFlight, stats.inFlight);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    const answer = stats.answers.shift() ?? 'unlinked';
-    stats.inFlight--;
-    if (answer === 'unauthenticated') {
-      await route.fulfill({ status: 401 });
-      return;
-    }
-    if (answer === 'linked') {
-      // The real refresh rotates the cookie to a session that carries the person
-      await signIn(context, baseURL, 'linked');
-    }
-    await route.fulfill({ json: sessionBody(answer === 'linked' ? 'person-2' : null) });
-  });
-  return stats;
 }
 
 const ORGANIZATION_HEADING = 'Your organization';
@@ -134,14 +105,19 @@ test.describe('Person step', () => {
     expect(bodies).toHaveLength(0);
   });
 
-  test('creates the person and waits for the link before the organization step', async ({
+  test('creates the person and goes to the organization step at once', async ({
     page,
     context,
     baseURL,
   }) => {
     await signIn(context, baseURL, 'unlinked');
-    const bodies = await fakeCreatePerson(page, 201);
-    const refresh = await fakeRefresh(page, context, baseURL, ['unlinked', 'linked']);
+    const bodies = await fakeCreatePerson(page, 201, context, baseURL);
+    const authCalls: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/auth/')) {
+        authCalls.push(request.url());
+      }
+    });
     await page.goto('/onboarding/person');
 
     await fillDetails(page);
@@ -151,45 +127,8 @@ test.describe('Person step', () => {
     expect(bodies).toEqual([
       { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', nationality: 'GB' },
     ]);
-    expect(refresh.calls).toBe(2);
-  });
-
-  test('waits for the link of a person that already exists', async ({ page, context, baseURL }) => {
-    await signIn(context, baseURL, 'unlinked');
-    await fakeCreatePerson(page, 409);
-    await fakeRefresh(page, context, baseURL, ['linked']);
-    await page.goto('/onboarding/person');
-
-    await fillDetails(page);
-    await page.getByRole('button', { name: 'Continue' }).click();
-
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ORGANIZATION_HEADING);
-  });
-
-  test('stops with an error after the last attempt and retries the link on demand', async ({
-    page,
-    context,
-    baseURL,
-  }) => {
-    await signIn(context, baseURL, 'unlinked');
-    const bodies = await fakeCreatePerson(page, 201);
-    const refresh = await fakeRefresh(page, context, baseURL, Array(ATTEMPTS).fill('unlinked'));
-    await page.goto('/onboarding/person');
-
-    await fillDetails(page);
-    await page.getByRole('button', { name: 'Continue' }).click();
-    const retry = page.getByRole('button', { name: 'Try again' });
-    await expect(retry).toBeVisible({ timeout: BACKOFF_TOTAL_MS + 10_000 });
-
-    expect(refresh.calls).toBe(ATTEMPTS);
-    expect(refresh.maxInFlight).toBe(1);
-
-    refresh.answers.push('linked');
-    await retry.click();
-
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ORGANIZATION_HEADING);
-    expect(refresh.calls).toBe(ATTEMPTS + 1);
-    expect(bodies).toHaveLength(1);
+    expect(authCalls).toHaveLength(0);
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   });
 
   test('stays with an error when the BFF rejects the details', async ({
@@ -248,21 +187,6 @@ test.describe('Person step', () => {
     await expect(page.getByText('Something went wrong')).toBeVisible();
     await expect(page).toHaveURL('/onboarding/person');
     expect(sessionChecks).toHaveLength(0);
-  });
-
-  test('sends a session lost while linking to the login', async ({ page, context, baseURL }) => {
-    await signIn(context, baseURL, 'unlinked');
-    await fakeCreatePerson(page, 201);
-    await fakeRefresh(page, context, baseURL, ['unauthenticated']);
-    await page.route('**/api/auth/login?*', (route) =>
-      route.fulfill({ contentType: 'text/html', body: '<h1>Login</h1>' })
-    );
-    await page.goto('/onboarding/person');
-
-    await fillDetails(page);
-    await page.getByRole('button', { name: 'Continue' }).click();
-
-    await expect(page).toHaveURL('/api/auth/login?returnTo=%2Fonboarding');
   });
 });
 

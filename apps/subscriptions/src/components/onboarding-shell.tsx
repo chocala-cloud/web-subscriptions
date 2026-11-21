@@ -1,4 +1,4 @@
-import type { OnboardingStep } from '@repo/core/session';
+import type { OnboardingStep } from '@repo/core/onboarding';
 import { Box, Card, Flex, Heading, Text, VStack } from '@repo/ui';
 import type { ReactNode } from 'react';
 import { AppHeader } from '@/components/app-header';

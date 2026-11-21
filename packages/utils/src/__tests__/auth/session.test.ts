@@ -40,7 +40,13 @@ describe('needsLogin', () => {
     ).toBe(false);
   });
 
-  it('lets every request through in mock mode', () => {
-    expect(needsLogin({ protocol: 'https:', hasCookie: jar(), mock: true })).toBe(false);
+  it('asks for the mock login when there is no session cookie in mock mode', () => {
+    expect(needsLogin({ protocol: 'http:', hasCookie: jar(), mock: true })).toBe(true);
+  });
+
+  it('accepts the plain cookie of the mock login even over HTTPS', () => {
+    expect(needsLogin({ protocol: 'https:', hasCookie: jar('avl-session'), mock: true })).toBe(
+      false
+    );
   });
 });

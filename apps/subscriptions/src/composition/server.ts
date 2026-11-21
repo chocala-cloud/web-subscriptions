@@ -1,27 +1,48 @@
 import 'server-only';
-import { PrefillPersonUseCase } from '@repo/core/onboarding';
-import { ResolveAccessUseCase } from '@repo/core/session';
+import {
+  type IdentityClient,
+  type PersonLookupClient,
+  PrefillPersonUseCase,
+  ResolveAccessUseCase,
+} from '@repo/core/onboarding';
 import { headers } from 'next/headers';
 import { cache } from 'react';
 import { BffIdentityClient } from '@/adapter/outbound/bff/bff-identity-client';
-import { BffSessionClient } from '@/adapter/outbound/bff/bff-session-client';
-import { MockIdentityClient } from '@/adapter/outbound/mock/mock-identity-client';
-import { MockSessionClient } from '@/adapter/outbound/mock/mock-session-client';
+import { BffPersonLookupClient } from '@/adapter/outbound/bff/bff-person-lookup-client';
+import { MockIdentityClient } from '@/adapter/outbound/mock/onboarding/mock-identity-client';
+import { MockPersonLookupClient } from '@/adapter/outbound/mock/onboarding/mock-person-lookup-client';
+import { findMockUser } from '@/adapter/outbound/mock/session/mock-session';
+import type { MockUser } from '@/adapter/outbound/mock/store/mock-store';
 import { env } from '@/config/env';
+
+// Both factories return it: a port added here without its mock fails the type check
+interface ServerClients {
+  personLookup: PersonLookupClient;
+  identity: IdentityClient;
+}
+
+function bffServerClients(baseUrl: string | undefined, cookieHeader: string | null): ServerClients {
+  return {
+    personLookup: new BffPersonLookupClient(baseUrl, cookieHeader),
+    identity: new BffIdentityClient(baseUrl, cookieHeader),
+  };
+}
+
+function mockServerClients(user: MockUser | null): ServerClients {
+  return {
+    personLookup: new MockPersonLookupClient(user),
+    identity: new MockIdentityClient(user),
+  };
+}
 
 // Built once per request (React cache): the BFF adapters carry that request's Cookie
 export const getServerUseCases = cache(async () => {
-  const cookieHeader = (await headers()).get('cookie');
-  const mock = env.NEXT_PUBLIC_MOCK_MODE;
-  const sessionClient = mock
-    ? new MockSessionClient()
-    : new BffSessionClient(env.WEB_API_URL, cookieHeader);
-  const identityClient = mock
-    ? new MockIdentityClient()
-    : new BffIdentityClient(env.WEB_API_URL, cookieHeader);
+  const clients = env.NEXT_PUBLIC_MOCK_MODE
+    ? mockServerClients(await findMockUser())
+    : bffServerClients(env.WEB_API_URL, (await headers()).get('cookie'));
 
   return {
-    resolveAccess: new ResolveAccessUseCase(sessionClient),
-    prefillPerson: new PrefillPersonUseCase(identityClient),
+    resolveAccess: new ResolveAccessUseCase(clients.personLookup),
+    prefillPerson: new PrefillPersonUseCase(clients.identity),
   };
 });

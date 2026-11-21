@@ -7,6 +7,7 @@
       "request": "launch",
       "command": "pnpm --filter @repo/landing dev",
       "cwd": "${workspaceFolder}",
+      "skipFiles": ["<node_internals>/**"],
       "serverReadyAction": {
         "pattern": "Local:.+(https?://[^\\s]+)",
         "uriFormat": "%s",
@@ -19,11 +20,55 @@
       "request": "launch",
       "command": "pnpm --filter @repo/subscriptions dev",
       "cwd": "${workspaceFolder}",
+      "skipFiles": ["<node_internals>/**"],
       "serverReadyAction": {
         "pattern": "Local:.+(https?://[^\\s]+)",
         "uriFormat": "%s",
         "action": "openExternally"
       }
+    },
+    {
+      "name": "Debug Landing App (3000, remote)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm --filter @repo/landing dev:remote",
+      "cwd": "${workspaceFolder}",
+      "skipFiles": ["<node_internals>/**"],
+      "serverReadyAction": {
+        "pattern": "Local:.+(https?://[^\\s]+)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Debug Subscriptions App (3001, remote)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm --filter @repo/subscriptions dev:remote",
+      "cwd": "${workspaceFolder}",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Debug Browser (Chrome, 3000)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Debug Both Apps (mock or .env.local)",
+      "configurations": ["Debug Landing App (3000)", "Debug Subscriptions App (3001)"],
+      "stopAll": true
+    },
+    {
+      "name": "Debug Both Apps (remote)",
+      "configurations": [
+        "Debug Landing App (3000, remote)",
+        "Debug Subscriptions App (3001, remote)"
+      ],
+      "stopAll": true
     }
   ]
 }

@@ -9,10 +9,10 @@ describe('buildAuthUrls', () => {
     });
   });
 
-  it('skips the BFF in mock mode', () => {
-    expect(buildAuthUrls('https://app.chocala.cloud', { mock: true })).toEqual({
-      signIn: 'https://app.chocala.cloud/',
-      signUp: 'https://app.chocala.cloud/',
+  it('sends both to the mock login in mock mode, which has no sign-up', () => {
+    expect(buildAuthUrls('http://localhost:3001', { mock: true })).toEqual({
+      signIn: 'http://localhost:3001/mock/login',
+      signUp: 'http://localhost:3001/mock/login',
     });
   });
 
@@ -32,5 +32,15 @@ describe('buildLoginPath', () => {
     expect(buildLoginPath('/billing?tab=invoices&page=2')).toBe(
       '/api/auth/login?returnTo=%2Fbilling%3Ftab%3Dinvoices%26page%3D2'
     );
+  });
+
+  it('sends the page back to the mock login in mock mode', () => {
+    expect(buildLoginPath('/onboarding', { mock: true })).toBe(
+      '/mock/login?returnTo=%2Fonboarding'
+    );
+  });
+
+  it('keeps the BFF login when mock mode is off', () => {
+    expect(buildLoginPath('/', { mock: false })).toBe('/api/auth/login?returnTo=%2F');
   });
 });

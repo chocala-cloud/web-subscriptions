@@ -13,6 +13,7 @@ export default defineConfig({
         'src/adapter/outbound/**/*.ts',
         'src/adapter/inbound/ui/*.ts',
         'src/adapter/inbound/next/*.ts',
+        'src/adapter/inbound/mock/*.ts',
       ],
       exclude: ['**/__tests__/**'],
       thresholds: {

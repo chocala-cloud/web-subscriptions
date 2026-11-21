@@ -9,11 +9,11 @@ import { z } from 'zod';
 import { ONBOARDING_ORGANIZATION_PATH, ONBOARDING_PATH } from '@/adapter/inbound/paths';
 import type { Country } from '@/adapter/inbound/ui/countries';
 import { personFormSchema } from '@/adapter/inbound/ui/person-form-schema';
-import { createPerson, refreshUntilPersonLinked } from '@/composition/browser';
+import { createPerson } from '@/composition/browser';
+import { publicEnv } from '@/config/public-env';
 
 type FieldName = 'firstName' | 'lastName' | 'email' | 'nationality';
 type FieldErrors = Partial<Record<FieldName, string>>;
-type Phase = 'editing' | 'busy' | 'pending';
 
 const FAILURE_MESSAGES = {
   rejected: "We couldn't save your details. Check them and try again.",
@@ -28,20 +28,20 @@ export interface PersonFormProps {
 
 export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
   const router = useRouter();
-  const [phase, setPhase] = useState<Phase>('editing');
+  const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
 
   function settle({ status }: CreatePersonOutputValue) {
-    if (status === 'linked') {
+    if (status === 'created') {
       router.replace(ONBOARDING_ORGANIZATION_PATH);
     } else if (status === 'unauthenticated') {
-      window.location.assign(buildLoginPath(ONBOARDING_PATH));
-    } else if (status === 'pending') {
-      setPhase('pending');
+      window.location.assign(
+        buildLoginPath(ONBOARDING_PATH, { mock: publicEnv.NEXT_PUBLIC_MOCK_MODE })
+      );
     } else {
       setFailure(FAILURE_MESSAGES[status]);
-      setPhase('editing');
+      setBusy(false);
     }
   }
 
@@ -63,25 +63,9 @@ export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
 
     setErrors({});
     setFailure(null);
-    setPhase('busy');
+    setBusy(true);
     settle(await createPerson.handle(parsed.data));
   }
-
-  async function retryLink() {
-    setPhase('busy');
-    settle(await refreshUntilPersonLinked.handle());
-  }
-
-  if (phase === 'pending') {
-    return (
-      <VStack alignItems="start" gap={4}>
-        <Alert message="Setting up your account is taking longer than usual. Try again in a moment." />
-        <Button onClick={() => void retryLink()}>Try again</Button>
-      </VStack>
-    );
-  }
-
-  const busy = phase === 'busy';
 
   return (
     <form onSubmit={handleSubmit} noValidate>

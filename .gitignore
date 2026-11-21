@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 .next/
+.next-mock/
 .turbo/
 packages/design-tokens/build/
 storybook-static/

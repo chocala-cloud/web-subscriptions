@@ -12,8 +12,6 @@ export class BffPersonClient implements PersonClient {
       switch (response.status) {
         case 201:
           return 'created';
-        case 409:
-          return 'exists';
         case 400:
           return 'rejected';
         case 401:
