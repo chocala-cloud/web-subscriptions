@@ -171,7 +171,7 @@ pnpm --filter @repo/infra deploy:dev
 3. **GitHub OIDC provider + deploy role** trusted by this repo, for the right environment. The
    organization uses immutable IDs in the OIDC `sub` claim (org `328672814`, repo `1385478655`), so
    the trust policy must match exactly (`StringEquals`):
-   `repo:avila-labs-dev@328672814/web-subscriptions@1385478655:environment:development` (dev account)
+   `repo:chocala-cloud@328672814/web-subscriptions@1385478655:environment:development` (dev account)
    or `...:environment:production` (prod account). Role name:
    `GitHubAvilaLabsDev_WebSubscriptions_Deploy` in dev. Permissions:
    - `sts:AssumeRole` on `arn:aws:iam::<account>:role/cdk-hnb659fds-*` (CDK bootstrap roles)
