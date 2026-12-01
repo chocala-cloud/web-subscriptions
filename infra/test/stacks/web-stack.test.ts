@@ -67,7 +67,7 @@ describe('WebStack (DEVELOPMENT)', () => {
       template.hasResourceProperties('AWS::Amplify::App', {
         Name: name,
         Platform: 'WEB_COMPUTE',
-        Repository: 'https://github.com/avila-labs-dev/web-subscriptions',
+        Repository: 'https://github.com/chocala-cloud/web-subscriptions',
         EnvironmentVariables: [{ Name: 'AMPLIFY_MONOREPO_APP_ROOT', Value: root }],
       });
     }

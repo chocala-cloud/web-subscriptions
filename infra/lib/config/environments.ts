@@ -1,5 +1,5 @@
 const APP_NAME = 'chocala-web';
-const REPOSITORY_OWNER = 'avila-labs-dev';
+const REPOSITORY_OWNER = 'chocala-cloud';
 const REPOSITORY = `web-subscriptions`;
 
 export type EnvironmentName = 'DEVELOPMENT' | 'PRODUCTION';
