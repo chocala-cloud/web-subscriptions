@@ -27,6 +27,9 @@ export type EnvironmentConfig = {
       subscriptions: string;
     };
     redirectWww: boolean;
+    // The landing's amplifyapp host, sent with a 301 to the apex so Google sees no duplicate.
+    // Written out: the App's own defaultDomain in its rules is a circular dependency
+    landingDefaultHost?: string;
   };
 
   webApi: {
@@ -106,6 +109,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
         subscriptions: 'app',
       },
       redirectWww: true,
+      landingDefaultHost: 'deploy-prod.d3al9ewlvvp7g.amplifyapp.com',
     },
     webApi: {
       enabled: true,

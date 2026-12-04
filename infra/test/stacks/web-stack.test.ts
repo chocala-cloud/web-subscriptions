@@ -337,7 +337,7 @@ describe('WebStack (PRODUCTION)', () => {
     }
   });
 
-  it('serves www and redirects it to the apex', () => {
+  it('serves www, and redirects it and the amplifyapp host to the apex', () => {
     template.hasResourceProperties('AWS::Amplify::Domain', {
       DomainName: 'chocala.cloud',
       SubDomainSettings: [
@@ -351,6 +351,11 @@ describe('WebStack (PRODUCTION)', () => {
     });
     expect(appByName(template, 'chocala-web-landing-production')?.Properties.CustomRules).toEqual([
       { Source: 'https://www.chocala.cloud', Target: 'https://chocala.cloud', Status: '301' },
+      {
+        Source: 'https://deploy-prod.d3al9ewlvvp7g.amplifyapp.com',
+        Target: 'https://chocala.cloud',
+        Status: '301',
+      },
     ]);
   });
 });
@@ -382,6 +387,16 @@ describe('custom domains disabled', () => {
     expect(value).toContain('DefaultDomain');
     expect(value).toContain('https://main.');
     expect(value).not.toContain('chocala.cloud');
+  });
+});
+
+describe('custom domains disabled in PROD', () => {
+  it('keeps the amplifyapp host serving: there is no apex to send it to', () => {
+    const template = synth(withDomain(environments.PRODUCTION, false));
+
+    expect(
+      appByName(template, 'chocala-web-landing-production')?.Properties.CustomRules
+    ).toBeUndefined();
   });
 });
 

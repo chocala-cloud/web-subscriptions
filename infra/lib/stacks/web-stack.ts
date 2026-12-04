@@ -146,6 +146,14 @@ export class WebStack extends Stack {
         });
       }
 
+      if (environmentConfig.domain.landingDefaultHost) {
+        this.landing.amplifyApp.addCustomRule({
+          source: `https://${environmentConfig.domain.landingDefaultHost}`,
+          target: `https://${environmentConfig.domain.zoneName}`,
+          status: RedirectStatus.PERMANENT_REDIRECT,
+        });
+      }
+
       this.subscriptions.amplifyApp
         .addDomain('Domain', {
           domainName: `${environmentConfig.domain.prefixes.subscriptions}.${environmentConfig.domain.zoneName}`,
