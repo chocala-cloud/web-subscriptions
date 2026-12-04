@@ -17,6 +17,7 @@ describe('seedMockUser', () => {
       lastName: 'Lovelace',
       email: 'ada@example.com',
       nationality: 'GB',
+      locale: 'en',
     });
   });
 });

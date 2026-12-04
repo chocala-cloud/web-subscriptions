@@ -1,7 +1,9 @@
 'use server';
 
+import { isLocale, LOCALE_QUERY_PARAM } from '@repo/utils';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { localeCookieName, localeCookieOptions } from '@/adapter/inbound/next/locale-cookie';
 import { assertMockMode, waitMockLatency } from '@/adapter/outbound/mock/mock-mode';
 import {
   MOCK_SESSION_COOKIE,
@@ -32,8 +34,15 @@ export async function signInMock(
 
   const user = seedMockUser({ email: env.MOCK_USER_EMAIL, hasPerson: env.MOCK_USER_HAS_PERSON });
   const sessionId = getMockStore().open(user);
-  (await cookies()).set(MOCK_SESSION_COOKIE, sessionId, MOCK_SESSION_COOKIE_OPTIONS);
-  redirect(toSameOriginPath(form.get('returnTo')));
+  const jar = await cookies();
+  jar.set(MOCK_SESSION_COOKIE, sessionId, MOCK_SESSION_COOKIE_OPTIONS);
+  const returnTo = toSameOriginPath(form.get('returnTo'));
+  // An action's redirect renders the page without the middleware, which would keep ?lang=
+  const locale = new URL(returnTo, 'http://mock').searchParams.get(LOCALE_QUERY_PARAM);
+  if (isLocale(locale)) {
+    jar.set(localeCookieName(env.COOKIE_PREFIX, false), locale, localeCookieOptions(false));
+  }
+  redirect(returnTo);
 }
 
 export async function signOutMock(): Promise<void> {

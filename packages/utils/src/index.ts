@@ -1,5 +1,6 @@
 export {
   type AuthUrls,
+  type AuthUrlsOptions,
   buildAuthUrls,
   buildLoginPath,
   LOGIN_PATH,
@@ -28,4 +29,12 @@ export {
   errorMapper,
   type IErrorMapper,
 } from './errors/error-mapper';
-export { DEFAULT_LOCALE, isLocale, LOCALES, type Locale } from './i18n/locales';
+export {
+  DEFAULT_LOCALE,
+  isLocale,
+  LOCALE_QUERY_PARAM,
+  LOCALES,
+  type Locale,
+  matchAcceptLanguage,
+  matchLocale,
+} from './i18n/locales';

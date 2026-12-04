@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { personFormSchema } from '@/adapter/inbound/ui/person-form-schema';
+import { createPersonFormSchema } from '@/adapter/inbound/ui/person-form-schema';
+import { getDictionary } from '@/i18n/dictionaries';
+
+const personFormSchema = createPersonFormSchema(getDictionary('en').person.form.validation);
 
 const form = {
   firstName: 'Ada',
@@ -14,7 +17,7 @@ const errorsOf = (input: unknown) => {
   return result.success ? {} : z.flattenError(result.error).fieldErrors;
 };
 
-describe('personFormSchema', () => {
+describe('createPersonFormSchema', () => {
   it('reads a complete form', () => {
     expect(personFormSchema.parse(form)).toEqual(form);
   });
@@ -45,6 +48,17 @@ describe('personFormSchema', () => {
     expect(errorsOf({ ...form, firstName: 'a'.repeat(101), lastName: 'b'.repeat(101) })).toEqual({
       firstName: ['Use at most 100 characters'],
       lastName: ['Use at most 100 characters'],
+    });
+  });
+
+  it('explains in the language of its messages', () => {
+    const spanish = createPersonFormSchema(getDictionary('es').person.form.validation);
+    const result = spanish.safeParse({ firstName: '', email: 'ada', nationality: '' });
+
+    expect(result.success ? {} : z.flattenError(result.error).fieldErrors).toEqual({
+      firstName: ['Ingresa tu nombre'],
+      email: ['Ingresa un correo válido'],
+      nationality: ['Elige tu nacionalidad'],
     });
   });
 

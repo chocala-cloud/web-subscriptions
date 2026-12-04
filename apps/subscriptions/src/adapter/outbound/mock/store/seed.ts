@@ -11,6 +11,8 @@ export function seedMockUser({ email, hasPerson }: MockSeed): MockUser {
     identityId: 'mock-identity',
     personId: 'mock-person',
     email,
-    person: hasPerson ? { firstName: 'Ada', lastName: 'Lovelace', email, nationality: 'GB' } : null,
+    person: hasPerson
+      ? { firstName: 'Ada', lastName: 'Lovelace', email, nationality: 'GB', locale: 'en' }
+      : null,
   };
 }

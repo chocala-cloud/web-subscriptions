@@ -29,18 +29,19 @@ for (const home of HOMES) {
       await expect(page.getByText(home.badge)).toBeVisible();
     });
 
-    test('links sign-in and sign-up to the BFF login on the subscriptions app', async ({
+    test('links sign-in and sign-up to the BFF login, back to the app in this language', async ({
       page,
     }) => {
       await page.goto(home.path);
 
+      const returnTo = `returnTo=${encodeURIComponent(`/?lang=${home.lang}`)}`;
       await expect(page.getByRole('link', { name: home.signIn })).toHaveAttribute(
         'href',
-        /\/api\/auth\/login$/
+        new RegExp(`/api/auth/login\\?${returnTo}$`)
       );
       await expect(page.getByRole('link', { name: home.signUp })).toHaveAttribute(
         'href',
-        /\/api\/auth\/login\?screen=signup$/
+        new RegExp(`/api/auth/login\\?screen=signup&${returnTo}$`)
       );
     });
 

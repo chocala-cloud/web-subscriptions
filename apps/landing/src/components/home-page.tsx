@@ -14,6 +14,7 @@ export function HomePage({ locale }: HomePageProps) {
   const { home, sampleKudos } = getDictionary(locale);
   const auth = buildAuthUrls(env.NEXT_PUBLIC_SUBSCRIPTIONS_URL, {
     mock: env.NEXT_PUBLIC_MOCK_MODE,
+    locale,
   });
 
   return (

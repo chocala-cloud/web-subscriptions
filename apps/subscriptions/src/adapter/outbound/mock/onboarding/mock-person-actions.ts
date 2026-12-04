@@ -12,6 +12,7 @@ const personSchema = z.object({
   lastName: z.string().trim().min(1).max(100).optional(),
   email: z.email(),
   nationality: z.enum(COUNTRY_CODES),
+  locale: z.string().regex(/^[a-z]{2,3}(-([A-Z]{2}|[0-9]{3}))?$/),
 }) satisfies z.ZodType<PersonDetails>;
 
 export async function createMockPerson(details: PersonDetails): Promise<CreatePersonResult> {

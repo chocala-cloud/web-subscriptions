@@ -125,7 +125,13 @@ test.describe('Person step', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(ORGANIZATION_HEADING);
     expect(bodies).toEqual([
-      { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', nationality: 'GB' },
+      {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        email: 'ada@example.com',
+        nationality: 'GB',
+        locale: 'en',
+      },
     ]);
     expect(authCalls).toHaveLength(0);
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);

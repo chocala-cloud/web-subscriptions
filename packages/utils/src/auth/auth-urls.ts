@@ -1,3 +1,5 @@
+import { LOCALE_QUERY_PARAM, type Locale } from '../i18n/locales';
+
 export const LOGIN_PATH = '/api/auth/login';
 export const LOGOUT_PATH = '/api/auth/logout';
 // Served by apps/subscriptions itself, and only in a mock build
@@ -12,16 +14,27 @@ export interface LoginPathOptions {
   mock?: boolean;
 }
 
-// `screen=signup` is the contract with cdk-bff-subscriptions /auth/login (opens Cognito's /signup)
-export function buildAuthUrls(subscriptionsUrl: string, { mock }: { mock: boolean }): AuthUrls {
+export interface AuthUrlsOptions {
+  mock: boolean;
+  locale: Locale;
+}
+
+// `screen=signup` is the contract with cdk-bff-subscriptions /auth/login (opens Cognito's /signup);
+// returnTo lands on the app with the landing's language, which the app keeps in a cookie
+export function buildAuthUrls(
+  subscriptionsUrl: string,
+  { mock, locale }: AuthUrlsOptions
+): AuthUrls {
   const base = subscriptionsUrl.replace(/\/+$/, '');
+  const returnTo = `returnTo=${encodeURIComponent(`/?${LOCALE_QUERY_PARAM}=${locale}`)}`;
   if (mock) {
     // The mock has no sign-up: the fake user only signs in
-    return { signIn: `${base}${MOCK_LOGIN_PATH}`, signUp: `${base}${MOCK_LOGIN_PATH}` };
+    const login = `${base}${MOCK_LOGIN_PATH}?${returnTo}`;
+    return { signIn: login, signUp: login };
   }
   return {
-    signIn: `${base}${LOGIN_PATH}`,
-    signUp: `${base}${LOGIN_PATH}?screen=signup`,
+    signIn: `${base}${LOGIN_PATH}?${returnTo}`,
+    signUp: `${base}${LOGIN_PATH}?screen=signup&${returnTo}`,
   };
 }
 

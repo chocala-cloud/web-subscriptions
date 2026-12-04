@@ -73,3 +73,13 @@ test.describe('Mock mode', () => {
     await expect(page).toHaveURL('/mock/login?returnTo=%2Fonboarding');
   });
 });
+
+test.describe('Mock mode, from the Spanish landing', () => {
+  test('keeps the landing language through the mock login', async ({ page }) => {
+    await page.goto(`/mock/login?returnTo=${encodeURIComponent('/?lang=es')}`);
+    await signIn(page);
+
+    await expect(page).toHaveURL('/onboarding/person');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tus datos');
+  });
+});
