@@ -6,6 +6,8 @@ export const en: Dictionary = {
     title: 'Chócala · Peer recognition for teams',
     description:
       'The easiest way to give and receive recognition at work, tied to your company values. Under construction.',
+    ogTagline: 'Peer recognition for teams',
+    ogLocale: 'en_US',
   },
   home: {
     badge: 'Under construction',

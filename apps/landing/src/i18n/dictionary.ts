@@ -11,6 +11,10 @@ export interface Dictionary {
   meta: {
     title: string;
     description: string;
+    // Under the brand in the social preview image
+    ogTagline: string;
+    // Open Graph locale: es_LA for the Latin American focus (D9)
+    ogLocale: string;
   };
   home: {
     badge: string;

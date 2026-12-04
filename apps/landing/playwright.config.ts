@@ -22,6 +22,8 @@ export default defineConfig({
     : {
         // Not via pnpm: pnpm doesn't forward SIGTERM and leaves the server orphaned
         command: `./node_modules/.bin/next ${process.env.CI ? 'start' : 'dev'} --port ${PORT}`,
+        // Over the developer's .env.local: the SEO tests read the canonical origin
+        env: { NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}` },
         gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
         url: baseURL,
         reuseExistingServer: !process.env.CI,

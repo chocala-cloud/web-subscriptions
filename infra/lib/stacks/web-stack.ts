@@ -55,7 +55,10 @@ export class WebStack extends Stack {
         ? this.subscriptions.domain
         : `https://${config.amplify.branch}.${this.subscriptions.amplifyApp.defaultDomain}`;
 
-    this.landing.branch.addEnvironment('NEXT_PUBLIC_SUBSCRIPTIONS_URL', subscriptionUrl);
+    this.landing.branch
+      .addEnvironment('NEXT_PUBLIC_SUBSCRIPTIONS_URL', subscriptionUrl)
+      .addEnvironment('NEXT_PUBLIC_SITE_URL', landingUrl)
+      .addEnvironment('NEXT_PUBLIC_SEO_INDEXABLE', String(config.seo.indexable));
     this.subscriptions.branch
       .addEnvironment('NEXT_PUBLIC_LANDING_URL', landingUrl)
       .addEnvironment('COOKIE_PREFIX', config.cookiePrefix);

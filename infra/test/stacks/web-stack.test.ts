@@ -117,6 +117,18 @@ describe('WebStack (DEVELOPMENT)', () => {
     );
   });
 
+  it('keeps the DEV landing out of search engines, pointed at its own origin', () => {
+    expect(branchVariables(template, 'chocala-web-landing-development')).toEqual(
+      expect.arrayContaining([
+        { Name: 'NEXT_PUBLIC_SITE_URL', Value: 'https://dev.chocala.cloud' },
+        { Name: 'NEXT_PUBLIC_SEO_INDEXABLE', Value: 'false' },
+      ])
+    );
+    expect(branchVariables(template, 'chocala-web-subscriptions-development')).not.toContainEqual(
+      expect.objectContaining({ Name: 'NEXT_PUBLIC_SEO_INDEXABLE' })
+    );
+  });
+
   it('sets NEXT_PUBLIC_MOCK_MODE=false on both branches', () => {
     for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
       expect(branch.Properties.EnvironmentVariables).toContainEqual({
@@ -304,6 +316,16 @@ describe('WebStack (PRODUCTION)', () => {
     });
     expect(branchVariables(template, 'chocala-web-landing-production')).not.toContainEqual(
       expect.objectContaining({ Name: 'WEB_API_URL' })
+    );
+  });
+
+  // C1: a PROD build without the flag would answer Disallow: / and drop the site from Google
+  it('makes the PROD landing indexable under the apex', () => {
+    expect(branchVariables(template, 'chocala-web-landing-production')).toEqual(
+      expect.arrayContaining([
+        { Name: 'NEXT_PUBLIC_SITE_URL', Value: 'https://chocala.cloud' },
+        { Name: 'NEXT_PUBLIC_SEO_INDEXABLE', Value: 'true' },
+      ])
     );
   });
 

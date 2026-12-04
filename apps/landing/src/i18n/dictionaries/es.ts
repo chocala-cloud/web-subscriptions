@@ -7,6 +7,8 @@ export const es: Dictionary = {
     title: 'Chócala · Reconocimiento entre pares para equipos',
     description:
       'La forma más fácil de dar y recibir reconocimiento en el trabajo, ligado a los valores de tu empresa. En construcción.',
+    ogTagline: 'Reconocimiento entre pares para equipos',
+    ogLocale: 'es_LA',
   },
   home: {
     badge: 'En construcción',

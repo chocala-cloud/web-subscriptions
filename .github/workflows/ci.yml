@@ -18,6 +18,7 @@ env:
   # Required by the apps' env validation at build time
   NEXT_PUBLIC_SUBSCRIPTIONS_URL: http://localhost:3001
   NEXT_PUBLIC_LANDING_URL: http://localhost:3000
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
   # The fake BFF that apps/subscriptions/playwright.config.ts starts for the E2E
   WEB_API_URL: http://localhost:3101
 

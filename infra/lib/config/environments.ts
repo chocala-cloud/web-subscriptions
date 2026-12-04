@@ -45,6 +45,11 @@ export type EnvironmentConfig = {
     passwordParameter?: string;
   };
 
+  seo: {
+    // The landing allows crawling and indexing: PROD only
+    indexable: boolean;
+  };
+
   cookiePrefix: string;
   mockMode?: boolean;
 };
@@ -81,6 +86,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
       usernameParameter: '/avila-labs/development/web-subscriptions/basic-auth/username',
       passwordParameter: '/avila-labs/development/web-subscriptions/basic-auth/password',
     },
+    seo: { indexable: false },
     cookiePrefix: 'avl-',
     mockMode: false,
   },
@@ -113,6 +119,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
     basicAuth: {
       enabled: false,
     },
+    seo: { indexable: true },
     cookiePrefix: 'avl-',
   },
 };

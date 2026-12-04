@@ -1,10 +1,12 @@
 import { Box, Button, Flex, Heading, HStack, Stack, Text, VStack } from '@repo/ui';
-import { buildAuthUrls, type Locale } from '@repo/utils';
+import { buildAuthUrls, DEFAULT_LOCALE, type Locale } from '@repo/utils';
 import { BrandLogo } from '@/components/brand-logo';
+import { JsonLd } from '@/components/json-ld';
 import { KudosPreview } from '@/components/kudos-preview';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { getDictionary } from '@/i18n/dictionaries';
 import { env } from '@/lib/env';
+import { homeStructuredData } from '@/lib/structured-data';
 
 interface HomePageProps {
   locale: Locale;
@@ -26,6 +28,7 @@ export function HomePage({ locale }: HomePageProps) {
       justify="center"
       p={{ base: 4, md: 8 }}
     >
+      {locale === DEFAULT_LOCALE && <JsonLd data={homeStructuredData()} />}
       <Flex
         w="full"
         maxW="6xl"
