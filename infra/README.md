@@ -21,7 +21,7 @@ Per AWS account:
 | Stack | Region | Contents |
 |---|---|---|
 | `ChocalaWeb-<slug>` | eu-west-1 | Amplify apps `chocala-web-landing-<slug>` and `chocala-web-subscriptions-<slug>` (DEV: `main`, auto-build ON; PROD: `deploy-prod`, auto-build OFF), custom domains, `/api/*` proxy |
-| `ChocalaWebWaf-<slug>` | us-east-1 | WAF association for both Amplify apps. Only exists when `waf.enabled` (Amplify only accepts CloudFront-scope web ACLs, which live in us-east-1) |
+| `ChocalaWebWaf-<slug>` | us-east-1 | WAF association for both Amplify apps, created only while cdk-platform-infra publishes a web ACL ARN (condition `WebAclPublished`: the parameter is `none` while the platform's WAF is off). Amplify only accepts CloudFront-scope web ACLs, which live in us-east-1 |
 
 Config per environment: `infra/lib/config/environments.ts` (accounts, region, branch, flags, SSM paths).
 Environments are `DEVELOPMENT` and `PRODUCTION` (also the Amplify branch stage); `getEnvironmentSlug()`
@@ -29,8 +29,11 @@ lowercases them into the `<slug>` (`development` / `production`) used in stack n
 the SSM parameters this repo publishes. Parameters and secrets read from elsewhere keep their
 `dev` / `prod` paths.
 
-The CDK scripts and workflows select stacks with `'ChocalaWeb*-<slug>'`, so the WAF stack is
-included automatically once enabled.
+The CDK scripts and workflows select stacks with `'ChocalaWeb*-<slug>'`, which includes the WAF stack.
+It reads the app ARNs through weak cross-region references (`Fn::GetStackOutput` of the
+`Publish*` outputs of `ChocalaWeb-<slug>`). The platform's WAF is the only switch: turning it on or
+off needs a `cdk deploy` here, with no code change (the CLI never skips a stack whose parameters
+come from SSM).
 
 ### Code
 
@@ -62,7 +65,6 @@ should answer `302` to `https://auth.dev.chocala.cloud/oauth2/authorize?...` wit
 | Flag | Default | When on |
 |---|---|---|
 | `webApi.enabled` | `true` | Adds the `/api/<*>` rewrite to the subscriptions app and sets `WEB_API_URL` on its branch, both from `/avila-labs/<env-slug>/cdk-bff-subscriptions/api-url` |
-| `waf.enabled` | `false` | Creates `ChocalaWebWaf-<slug>` and associates the platform web ACL with both apps. Requires `cdk bootstrap` in us-east-1 |
 | `domain.enabled` | `true` | Custom domains (below) |
 | `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env-slug>/web-subscriptions/basic-auth/username` and `…/password` |
 | `mockMode` | DEV `false`, PROD unset | Sets `NEXT_PUBLIC_MOCK_MODE` on both branches; `true` turns the apps into the local mock (no `/api/*`, `/mock/login`), so it stays off in Amplify. Inlined at build: change it in `environments.ts`, deploy, then rebuild the branch (a value edited in the Amplify console is overwritten by the next `cdk deploy`) |
@@ -72,7 +74,7 @@ should answer `302` to `https://auth.dev.chocala.cloud/oauth2/authorize?...` wit
 | Direction | Parameter | Owner |
 |---|---|---|
 | Reads | `/avila-labs/<env-slug>/cdk-bff-subscriptions/api-url` (when `webApi.enabled`) | cdk-bff-subscriptions |
-| Reads, us-east-1 | `/avila-labs/<env>/cdk-platform-infra/waf/amplify-web-acl-arn` (when `waf.enabled`) | cdk-platform-infra |
+| Reads, us-east-1 | `/avila-labs/<env>/cdk-platform-infra/waf/amplify-web-acl-arn` (always; `none` while the platform's WAF is off) | cdk-platform-infra |
 | Publishes | `/avila-labs/<slug>/web-subscriptions/chocala-web-<app>-<slug>/amplify-app-id` (read by `deploy-prod.yml`) | this repo |
 | Publishes | `/avila-labs/<slug>/web-subscriptions/chocala-web-<app>-<slug>/url` (cdk-bff-subscriptions will use the subscriptions URL for the Cognito callback/logout) | this repo |
 
@@ -158,8 +160,8 @@ pnpm --filter @repo/infra deploy:dev
 
 ## Prerequisites (once per AWS account)
 
-1. **CDK bootstrap**: `cdk bootstrap aws://<account>/eu-west-1`, and also `aws://<account>/us-east-1`
-   before enabling `waf.enabled`.
+1. **CDK bootstrap**: `cdk bootstrap aws://<account>/eu-west-1` and `aws://<account>/us-east-1`
+   (the WAF stack always deploys).
 2. **GitHub token for Amplify** in Secrets Manager, named
    `avila-labs/<env-slug>/web-subscriptions/github/amplify-access-token` (plain text, one per account). A classic personal access token with scopes `admin:repo_hook` and
    `repo` (the repo is private; without `repo` Amplify gets a 404). Ideally owned by a machine account
@@ -179,7 +181,8 @@ pnpm --filter @repo/infra deploy:dev
 4. **First build**: creating the branch from CloudFormation does not start an Amplify job. After the
    first `cdk deploy`, push to the tracked branch or run `aws amplify start-job --job-type RELEASE`
    per app.
-5. **Parameters for enabled flags**: the web ACL ARN in us-east-1 (`waf.enabled`), the hosted zone
+5. **Parameters for enabled flags**: the web ACL ARN in us-east-1 (always, published by
+   cdk-platform-infra), the hosted zone
    (`domain.enabled`), the basic auth username and password (`basicAuth.enabled`). The basic auth
    ones are plain `String` parameters: Amplify does not accept a
    SecureString there, and it returns the credentials through its own API to anyone who can read the
