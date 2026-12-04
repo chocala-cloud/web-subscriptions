@@ -1,6 +1,6 @@
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import { CfnWebACLAssociation } from 'aws-cdk-lib/aws-wafv2';
-import { Stack, type StackProps, Tags } from 'aws-cdk-lib/core';
+import { CfnCondition, Fn, Stack, type StackProps, Tags } from 'aws-cdk-lib/core';
 import type { Construct } from 'constructs';
 import type { EnvironmentConfig } from '../config/environments';
 
@@ -14,12 +14,17 @@ export class WebWafStack extends Stack {
 
     const { config, amplifyAppArns } = webWafStackProps;
     const webAclArn = StringParameter.valueForStringParameter(this, config.waf.webAclArnParameter);
+    // cdk-platform-infra publishes "none" while its web ACL does not exist
+    const webAclPublished = new CfnCondition(this, 'WebAclPublished', {
+      expression: Fn.conditionNot(Fn.conditionEquals(webAclArn, 'none')),
+    });
 
     for (const [name, appArn] of Object.entries(amplifyAppArns)) {
-      new CfnWebACLAssociation(this, `${name}WebAcl`, {
+      const association = new CfnWebACLAssociation(this, `${name}WebAcl`, {
         resourceArn: appArn,
         webAclArn,
       });
+      association.cfnOptions.condition = webAclPublished;
     }
 
     Tags.of(this).add('Project', config.name);

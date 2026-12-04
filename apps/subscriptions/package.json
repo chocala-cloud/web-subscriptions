@@ -22,6 +22,7 @@
     "clean": "rm -rf .next .next-mock .turbo node_modules coverage playwright-report test-results"
   },
   "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.1184.0",
     "@chakra-ui/react": "^3.37.0",
     "@emotion/react": "^11.14.0",
     "@repo/core": "workspace:*",
