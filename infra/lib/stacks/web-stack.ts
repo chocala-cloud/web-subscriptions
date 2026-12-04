@@ -1,7 +1,8 @@
 import { App, BasicAuth, type Branch, Platform, RedirectStatus } from '@aws-cdk/aws-amplify-alpha';
 import type { CfnBranch } from 'aws-cdk-lib/aws-amplify';
+import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
-import { CfnOutput, SecretValue, Stack, type StackProps, Tags } from 'aws-cdk-lib/core';
+import { ArnFormat, CfnOutput, SecretValue, Stack, type StackProps, Tags } from 'aws-cdk-lib/core';
 import type { Construct } from 'constructs';
 
 import { type EnvironmentConfig, getEnvironmentSlug } from '../config/environments';
@@ -157,12 +158,37 @@ export class WebStack extends Stack {
         this,
         environmentConfig.webApi.urlParameter
       );
+      const originVerifySecretName = StringParameter.valueForStringParameter(
+        this,
+        environmentConfig.waf.originVerifySecretNameParameter
+      );
+      // Not grantPrincipal: in the alpha that is the service role, not the SSR's
+      const computeRole = this.subscriptions.amplifyApp.computeRole;
+      if (computeRole === undefined) {
+        throw new Error('the subscriptions app has no SSR compute role');
+      }
+
       this.subscriptions.amplifyApp.addCustomRule({
         source: '/api/<*>',
         target: `${webApiUrl}/<*>`,
         status: RedirectStatus.REWRITE,
       });
-      this.subscriptions.branch.addEnvironment('WEB_API_URL', webApiUrl);
+      computeRole.addToPrincipalPolicy(
+        new PolicyStatement({
+          actions: ['secretsmanager:GetSecretValue'],
+          resources: [
+            this.formatArn({
+              service: 'secretsmanager',
+              resource: 'secret',
+              resourceName: `${originVerifySecretName}-??????`,
+              arnFormat: ArnFormat.COLON_RESOURCE_NAME,
+            }),
+          ],
+        })
+      );
+      this.subscriptions.branch
+        .addEnvironment('WEB_API_URL', webApiUrl)
+        .addEnvironment('WEB_API_ORIGIN_SECRET_NAME', originVerifySecretName);
     }
   }
 

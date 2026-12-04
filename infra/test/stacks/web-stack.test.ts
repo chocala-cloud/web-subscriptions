@@ -54,6 +54,9 @@ const parameterIdByDefault = (template: Template, path: string) => {
 // The alpha references the branch with Fn::GetAtt instead of a literal name
 const branchRef = { 'Fn::GetAtt': [Match.anyValue(), 'BranchName'] };
 
+// Path-based logical id, the same one infra/cdk.out/ChocalaWeb-development.template.json has
+const SUBSCRIPTIONS_COMPUTE_ROLE = { Ref: 'chocalawebsubscriptionsComputeRole5D277838' };
+
 describe('WebStack (DEVELOPMENT)', () => {
   const template = synth(environments.DEVELOPMENT);
 
@@ -201,6 +204,61 @@ describe('WebStack (DEVELOPMENT)', () => {
       expect.objectContaining({ Name: 'WEB_API_URL' })
     );
   });
+
+  it('lets only the subscriptions SSR read the origin-verify secret replica, by name', () => {
+    const secretName = {
+      Ref: parameterIdByDefault(
+        template,
+        '/avila-labs/development/cdk-platform-infra/waf/origin-verify-secret-name'
+      ),
+    };
+
+    template.resourceCountIs('AWS::IAM::Policy', 1);
+    template.hasResourceProperties('AWS::IAM::Policy', {
+      Roles: [SUBSCRIPTIONS_COMPUTE_ROLE],
+      PolicyDocument: {
+        Statement: [
+          {
+            Action: 'secretsmanager:GetSecretValue',
+            Effect: 'Allow',
+            // new App() has no enablePartitionLiterals: the deployed template says arn:aws:
+            Resource: {
+              'Fn::Join': [
+                '',
+                [
+                  'arn:',
+                  { Ref: 'AWS::Partition' },
+                  ':secretsmanager:eu-west-1:068889454979:secret:',
+                  secretName,
+                  '-??????',
+                ],
+              ],
+            },
+          },
+        ],
+      },
+    });
+  });
+
+  it('gives the subscriptions SSR the secret name, never its value', () => {
+    const secretName = {
+      Ref: parameterIdByDefault(
+        template,
+        '/avila-labs/development/cdk-platform-infra/waf/origin-verify-secret-name'
+      ),
+    };
+
+    expect(branchVariables(template, 'chocala-web-subscriptions-development')).toContainEqual({
+      Name: 'WEB_API_ORIGIN_SECRET_NAME',
+      Value: secretName,
+    });
+    expect(branchVariables(template, 'chocala-web-landing-development')).not.toContainEqual(
+      expect.objectContaining({ Name: 'WEB_API_ORIGIN_SECRET_NAME' })
+    );
+    expect(JSON.stringify(template.toJSON())).not.toContain(
+      'resolve:secretsmanager:avila-labs/development/cdk-platform-infra'
+    );
+  });
 });
 
 describe('WebStack (PRODUCTION)', () => {
@@ -319,5 +377,13 @@ describe('web api disabled', () => {
       appByName(template, 'chocala-web-subscriptions-production')?.Properties.CustomRules
     ).toBeUndefined();
     expect(JSON.stringify(template.toJSON())).not.toContain('WEB_API_URL');
+  });
+
+  it('grants nothing and reads no origin-verify parameter', () => {
+    expect(parameterDefaults(template)).not.toContain(
+      '/avila-labs/production/cdk-platform-infra/waf/origin-verify-secret-name'
+    );
+    template.resourceCountIs('AWS::IAM::Policy', 0);
+    expect(JSON.stringify(template.toJSON())).not.toContain('WEB_API_ORIGIN_SECRET_NAME');
   });
 });

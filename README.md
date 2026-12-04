@@ -133,7 +133,7 @@ names of `cdk-bff-subscriptions` and `cdk-modulith-core`:
 |---|---|
 | Domain model, inbound ports (`*Port`, `*OutputValue`), outbound ports (`*Client`), use cases | `packages/core/src/<module>/domain/{model,port/{inbound,outbound},usecase}` |
 | Inbound adapters | `apps/subscriptions/src/app` (routes), `src/middleware.ts`, `src/adapter/inbound/{next,ui}` (redirects, forms and their validation) |
-| Outbound adapters | `src/adapter/outbound/bff` (BFF clients: SSR via `WEB_API_URL`, browser via `/api/*`) and `src/adapter/outbound/mock/<module>` (`NEXT_PUBLIC_MOCK_MODE`, see [Mock or real backend](#mock-or-real-backend)) |
+| Outbound adapters | `src/adapter/outbound/bff` (BFF clients: SSR via `WEB_API_URL`, browser via `/api/*`), `src/adapter/outbound/secretsmanager` (the origin-verify secret the SSR sends to the BFF, see [infra/README.md](./infra/README.md)) and `src/adapter/outbound/mock/<module>` (`NEXT_PUBLIC_MOCK_MODE`, see [Mock or real backend](#mock-or-real-backend)) |
 | Composition roots | `src/composition/server.ts` (per request, React `cache`) and `src/composition/browser.ts` (module scope). Each builds its clients with a BFF and a mock factory typed by one interface, so a port without its mock fails the type check |
 
 `@repo/core` has no dependencies and compiles without DOM types, so the domain cannot import Next,
@@ -167,6 +167,14 @@ adapters and wiring in the app; the code walkthrough is local, in `docs/guia-cod
     `requireOnboardingStep(<step>)`, which sends any other step to its own page; `/` and
     `/onboarding` only call `redirectToCurrentStep()`. A BFF failure (5xx, timeout, unreadable body)
     is a `BackendServiceError`, never a trip to the login.
+  - **Origin proof**: in Amplify the SSR reads cdk-platform-infra's origin-verify secret
+    (`WEB_API_ORIGIN_SECRET_NAME`; cached 5 minutes per server instance, one read in flight, 2 s
+    timeout) and sends it as `x-amzn-waf-origin-verify` on every call to `WEB_API_URL`, whatever the
+    WAF mode: Amplify env vars are fixed at build, so the SSR cannot know it. A failed read logs a
+    warning and calls without the header (fail open: by mode, the BFF ignores that, logs it or answers
+    `401`). A `401` to a session sent that way is a `BackendServiceError`: it comes from the origin
+    check, and reading it as a lost session would loop through the login. Unset locally and in mock
+    mode, so no header.
   - **Person step** (`/onboarding/person`): the form asks for what `CreatePerson` needs (first name,
     optional last name, email prefilled from `GET ${WEB_API_URL}/v1/identities/me`, empty if that
     fails, and nationality from the 249 ISO 3166-1 codes, named on the server). It posts
@@ -185,7 +193,9 @@ adapters and wiring in the app; the code walkthrough is local, in `docs/guia-cod
     Amplify, where the flag is off, never serves it. Its server actions refuse to run outside mock
     mode, since a server action is a public endpoint even when nothing calls it.
 
-  The E2E has two projects. `bff` runs against a fake BFF for the SSR (`e2e/fake-bff.mjs`) and fakes
+  The E2E has two projects. `bff` runs against a fake BFF for the SSR (`e2e/fake-bff.mjs`), which
+  also stands in for Secrets Manager and refuses calls without the origin-verify header (the WAF's
+  `enforce` mode), and fakes
   the browser's `/api/*` with `page.route`; it also checks there is no `/mock/login`. `mock` walks
   the onboarding against a mock build served from `.next-mock` (`pnpm build:mock` in CI). Both wait
   on the port instead of `/`.
@@ -216,6 +226,8 @@ adapters and wiring in the app; the code walkthrough is local, in `docs/guia-cod
 | Level | Tool | Location | Command |
 |---|---|---|---|
 | Unit / component | Vitest + Testing Library (jsdom) | `packages/*/src/__tests__/`, `apps/subscriptions/src/__tests__/` (its adapters), `infra/test/` (folders mirror the source) | `pnpm test` |
+| Integration | Vitest, the real AWS SDK against a local HTTP fake | `*.integration.test.ts` next to the adapter's unit test | `pnpm test` |
+| Architecture | Vitest, import rules over the source graph | `apps/subscriptions/src/__tests__/architecture/` | `pnpm test` |
 | Coverage | v8, **80%** lines/branches/functions/statements | – | `pnpm test:coverage` |
 | E2E | Playwright (Chromium) | `apps/*/e2e/` | `pnpm test:e2e` |
 | Visual | Storybook 10 (+ a11y addon) | `packages/ui/src/components/__stories__/` | `pnpm storybook` |

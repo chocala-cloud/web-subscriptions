@@ -36,6 +36,7 @@ export type EnvironmentConfig = {
 
   waf: {
     webAclArnParameter: string;
+    originVerifySecretNameParameter: string;
   };
 
   basicAuth: {
@@ -72,6 +73,8 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
     },
     waf: {
       webAclArnParameter: '/avila-labs/development/cdk-platform-infra/waf/amplify-web-acl-arn',
+      originVerifySecretNameParameter:
+        '/avila-labs/development/cdk-platform-infra/waf/origin-verify-secret-name',
     },
     basicAuth: {
       enabled: true,
@@ -104,6 +107,8 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
     },
     waf: {
       webAclArnParameter: '/avila-labs/production/cdk-platform-infra/waf/amplify-web-acl-arn',
+      originVerifySecretNameParameter:
+        '/avila-labs/production/cdk-platform-infra/waf/origin-verify-secret-name',
     },
     basicAuth: {
       enabled: false,

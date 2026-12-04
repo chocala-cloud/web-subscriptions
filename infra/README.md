@@ -44,6 +44,9 @@ come from SSM).
 - The alpha has no `framework` prop: `Next.js - SSR` is set on the underlying `CfnBranch` (escape
   hatch). It also enables PR previews by default; they are turned off.
 - With `WEB_COMPUTE`, the alpha creates a service role and an SSR compute role per app.
+  The subscriptions compute role may read cdk-platform-infra's origin-verify secret (its eu-west-1
+  replica, by name): the SSR sends it as `x-amzn-waf-origin-verify` on its calls to `WEB_API_URL`.
+  It goes to `computeRole`, never `grantPrincipal` (in the alpha that is the service role).
 
 ### Authentication and API (architecture)
 
@@ -56,7 +59,7 @@ is stripped, so `/api/auth/login` reaches the BFF route `/auth/login`. SSR calls
 through `WEB_API_URL`.
 
 The rule applies on `cdk deploy`; `WEB_API_URL` is written to `.env.production` at build, so the
-branch needs a rebuild after the URL changes. The subscriptions build **fails** without
+branch needs a rebuild after the URL changes (also after `WEB_API_ORIGIN_SECRET_NAME` changes). The subscriptions build **fails** without
 `WEB_API_URL` unless `mockMode` is on: an environment needs `webApi.enabled` before it can release
 that app. To check the proxy in DEV, `curl -sI -u <basic-auth> https://app.dev.chocala.cloud/api/auth/login`
 should answer `302` to `https://auth.dev.chocala.cloud/oauth2/authorize?...` with a
@@ -75,6 +78,7 @@ should answer `302` to `https://auth.dev.chocala.cloud/oauth2/authorize?...` wit
 |---|---|---|
 | Reads | `/avila-labs/<env-slug>/cdk-bff-subscriptions/api-url` (when `webApi.enabled`) | cdk-bff-subscriptions |
 | Reads, us-east-1 | `/avila-labs/<env>/cdk-platform-infra/waf/amplify-web-acl-arn` (always; `none` while the platform's WAF is off) | cdk-platform-infra |
+| Reads | `/avila-labs/<env>/cdk-platform-infra/waf/origin-verify-secret-name` (when `webApi.enabled`) | cdk-platform-infra |
 | Publishes | `/avila-labs/<slug>/web-subscriptions/chocala-web-<app>-<slug>/amplify-app-id` (read by `deploy-prod.yml`) | this repo |
 | Publishes | `/avila-labs/<slug>/web-subscriptions/chocala-web-<app>-<slug>/url` (cdk-bff-subscriptions will use the subscriptions URL for the Cognito callback/logout) | this repo |
 

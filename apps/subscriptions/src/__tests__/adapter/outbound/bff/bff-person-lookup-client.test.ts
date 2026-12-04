@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BffPersonLookupClient } from '@/adapter/outbound/bff/bff-person-lookup-client';
+import type { OriginVerify } from '@/adapter/outbound/secretsmanager/origin-verify-secret';
 import { empty, json, stubFetch } from './responses';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const client = () => new BffPersonLookupClient('https://api.test', 'avl-session=s-1');
+const client = (originVerify: OriginVerify = { kind: 'absent' }) =>
+  new BffPersonLookupClient('https://api.test', 'avl-session=s-1', originVerify);
 
 describe('BffPersonLookupClient', () => {
   it('finds the person of the session', async () => {
@@ -27,6 +29,25 @@ describe('BffPersonLookupClient', () => {
     stubFetch(empty(401));
 
     await expect(client().findMe()).resolves.toBe('unauthenticated');
+  });
+
+  it('passes the origin proof on to the BFF', async () => {
+    const fetchMock = stubFetch(json(200, { personId: 'p-1', firstName: 'Ada' }));
+
+    await client({ kind: 'known', value: 'origin-value' }).findMe();
+
+    expect(fetchMock.mock.calls[0]?.[1]?.headers).toEqual({
+      cookie: 'avl-session=s-1',
+      'x-amzn-waf-origin-verify': 'origin-value',
+    });
+  });
+
+  it('fails instead of sending to the login when the 401 may be the missing origin header', async () => {
+    stubFetch(empty(401));
+
+    await expect(client({ kind: 'unreadable' }).findMe()).rejects.toMatchObject({
+      statusCode: 503,
+    });
   });
 
   it.each([

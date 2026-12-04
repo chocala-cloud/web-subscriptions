@@ -4,6 +4,7 @@ import { MOCK_USER } from './e2e/mock/mock-user';
 const PORT = 3001;
 const MOCK_PORT = 3002;
 const FAKE_BFF_PORT = 3101;
+const ORIGIN_SECRET_NAME = 'e2e/cdk-platform-infra/waf/origin-verify';
 const LANDING_URL = 'http://localhost:3000';
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || `http://localhost:${PORT}`;
 
@@ -45,7 +46,7 @@ export default defineConfig({
     : [
         {
           command: 'node e2e/fake-bff.mjs',
-          env: { FAKE_BFF_PORT: String(FAKE_BFF_PORT) },
+          env: { FAKE_BFF_PORT: String(FAKE_BFF_PORT), ORIGIN_SECRET_NAME },
           port: FAKE_BFF_PORT,
           reuseExistingServer: !process.env.CI,
         },
@@ -56,6 +57,12 @@ export default defineConfig({
             NEXT_PUBLIC_LANDING_URL: LANDING_URL,
             NEXT_PUBLIC_MOCK_MODE: 'false',
             WEB_API_URL: `http://localhost:${FAKE_BFF_PORT}`,
+            // The SSR reads the origin secret with the real SDK, from the fake BFF's Secrets Manager
+            WEB_API_ORIGIN_SECRET_NAME: ORIGIN_SECRET_NAME,
+            AWS_ENDPOINT_URL_SECRETS_MANAGER: `http://localhost:${FAKE_BFF_PORT}`,
+            AWS_REGION: 'eu-west-1',
+            AWS_ACCESS_KEY_ID: 'e2e',
+            AWS_SECRET_ACCESS_KEY: 'e2e',
           },
           gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
           // Not `url`: it follows the middleware redirect to /api, which only exists behind Amplify
