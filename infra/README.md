@@ -70,6 +70,7 @@ should answer `302` to `https://auth.dev.chocala.cloud/oauth2/authorize?...` wit
 | `webApi.enabled` | `true` | Adds the `/api/<*>` rewrite to the subscriptions app and sets `WEB_API_URL` on its branch, both from `/avila-labs/<env-slug>/cdk-bff-subscriptions/api-url` |
 | `domain.enabled` | `true` | Custom domains (below) |
 | `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env-slug>/web-subscriptions/basic-auth/username` and `…/password` |
+| `seo.indexable` | DEV `false`, PROD `true` | Sets `NEXT_PUBLIC_SEO_INDEXABLE` on the landing's branch: `robots.txt` allows crawling and the pages drop `noindex`. Off, the landing stays out of search engines. The branch also gets `NEXT_PUBLIC_SITE_URL` (the landing's URL), which canonical, `hreflang`, sitemap and Open Graph use |
 | `mockMode` | DEV `false`, PROD unset | Sets `NEXT_PUBLIC_MOCK_MODE` on both branches; `true` turns the apps into the local mock (no `/api/*`, `/mock/login`), so it stays off in Amplify. Inlined at build: change it in `environments.ts`, deploy, then rebuild the branch (a value edited in the Amplify console is overwritten by the next `cdk deploy`) |
 
 ### Contract with other repos (SSM Parameter Store)
@@ -92,7 +93,7 @@ Naming: SSM parameters `/avila-labs/<env-slug>/<producer-repo>/<service-or-area>
 
 | App | DEV (zone `dev.chocala.cloud`) | PROD (zone `chocala.cloud`) |
 |---|---|---|
-| landing | `https://dev.chocala.cloud` | `https://chocala.cloud` (`www` → 301 to apex) |
+| landing | `https://dev.chocala.cloud` | `https://chocala.cloud` (`www` and the amplifyapp host → 301 to apex) |
 | subscriptions | `https://app.dev.chocala.cloud` | `https://app.chocala.cloud` |
 | Cognito Hosted UI (platform) | `https://auth.dev.chocala.cloud` | `https://auth.chocala.cloud` |
 
@@ -100,6 +101,12 @@ Naming: SSM parameters `/avila-labs/<env-slug>/<producer-repo>/<service-or-area>
   apps use their Amplify URLs (`https://<branch>.<appId>.amplifyapp.com`) everywhere.
 - When on, the stack creates one Amplify domain association per app (Amplify-managed certificate) and
   every URL (`NEXT_PUBLIC_*`, SSM `.../url`) switches to the custom domain.
+- `domain.landingDefaultHost` (PROD only) sends the landing's `deploy-prod.<appId>.amplifyapp.com`
+  to the apex with a 301, so Google never indexes it as a duplicate. It is written out because a
+  rule of the App that references its own `defaultDomain` is a circular dependency: update it if the
+  App is ever recreated, and check after deploy with
+  `curl -sI https://deploy-prod.d3al9ewlvvp7g.amplifyapp.com/` (expect `301` to `https://chocala.cloud/`).
+  DEV needs none: basic auth answers 401 on every host.
 - The hosted zones belong to `cdk-platform-infra`: `chocala.cloud` in the prod account, and
   `dev.chocala.cloud` in the dev account, delegated from the parent with an NS record.
 
