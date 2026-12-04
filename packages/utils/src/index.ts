@@ -28,3 +28,4 @@ export {
   errorMapper,
   type IErrorMapper,
 } from './errors/error-mapper';
+export { DEFAULT_LOCALE, isLocale, LOCALES, type Locale } from './i18n/locales';

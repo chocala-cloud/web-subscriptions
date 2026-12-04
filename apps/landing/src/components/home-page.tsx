@@ -1,16 +1,17 @@
 import { Box, Button, Flex, Heading, HStack, Stack, Text, VStack } from '@repo/ui';
-import { buildAuthUrls } from '@repo/utils';
+import { buildAuthUrls, type Locale } from '@repo/utils';
 import { BrandLogo } from '@/components/brand-logo';
 import { KudosPreview } from '@/components/kudos-preview';
+import { LanguageSwitcher } from '@/components/language-switcher';
+import { getDictionary } from '@/i18n/dictionaries';
 import { env } from '@/lib/env';
 
-const FEATURES = [
-  'Give chócalas to your teammates, tied to your company values.',
-  'Join someone else’s recognition with a single tap.',
-  'See who recognizes and who gets recognized every month.',
-];
+interface HomePageProps {
+  locale: Locale;
+}
 
-export default function HomePage() {
+export function HomePage({ locale }: HomePageProps) {
+  const { home, sampleKudos } = getDictionary(locale);
   const auth = buildAuthUrls(env.NEXT_PUBLIC_SUBSCRIPTIONS_URL, {
     mock: env.NEXT_PUBLIC_MOCK_MODE,
   });
@@ -42,7 +43,10 @@ export default function HomePage() {
           py={{ base: 2, lg: 8 }}
           px={{ lg: 6 }}
         >
-          <BrandLogo />
+          <HStack w="full" justifyContent="space-between" alignItems="center">
+            <BrandLogo />
+            <LanguageSwitcher locale={locale} />
+          </HStack>
 
           <VStack alignItems="start" gap={4}>
             <Box
@@ -54,7 +58,7 @@ export default function HomePage() {
               fontSize="xs"
               fontWeight="semibold"
             >
-              Under construction
+              {home.badge}
             </Box>
             <Heading
               as="h1"
@@ -62,18 +66,16 @@ export default function HomePage() {
               color="fg.default"
               lineHeight="shorter"
             >
-              Recognize your team,{' '}
+              {home.heading}{' '}
               <Text as="span" color="primary.fg">
-                with a chócala.
+                {home.headingAccent}
               </Text>
             </Heading>
-            <Text color="fg.muted">
-              We are building the easiest way to give and receive recognition at work.
-            </Text>
+            <Text color="fg.muted">{home.lead}</Text>
           </VStack>
 
           <VStack as="ul" alignItems="start" gap={3} listStyleType="none">
-            {FEATURES.map((feature) => (
+            {home.features.map((feature) => (
               <HStack as="li" key={feature} alignItems="start" gap={3}>
                 <Box mt={1.5} boxSize={2} borderRadius="full" bg="primary.solid" flexShrink={0} />
                 <Text fontSize="sm" color="fg.default">
@@ -85,15 +87,15 @@ export default function HomePage() {
 
           <Stack direction={{ base: 'column', sm: 'row' }} gap={3} w={{ base: 'full', sm: 'auto' }}>
             <Button asChild colorScheme="primary" size="lg">
-              <a href={auth.signUp}>Sign up</a>
+              <a href={auth.signUp}>{home.signUp}</a>
             </Button>
             <Button asChild colorScheme="secondary" variant="outline" size="lg">
-              <a href={auth.signIn}>Sign in</a>
+              <a href={auth.signIn}>{home.signIn}</a>
             </Button>
           </Stack>
         </VStack>
 
-        <KudosPreview />
+        <KudosPreview kudos={sampleKudos} />
       </Flex>
     </Flex>
   );
