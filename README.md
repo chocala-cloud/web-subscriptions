@@ -1,280 +1,222 @@
 # web-subscriptions
 
-Avila Labs subscriptions platform - frontend monorepo (Turborepo + pnpm + Next.js 15).
+[![CI](https://github.com/chocala-cloud/web-subscriptions/actions/workflows/ci.yml/badge.svg)](https://github.com/chocala-cloud/web-subscriptions/actions/workflows/ci.yml)
 
-## Structure
+The web of [Chocala](https://github.com/chocala-cloud/ai-product-engineering-context): the public landing
+page and the subscriptions app, a Next.js monorepo hosted on AWS Amplify, with its infrastructure in the
+AWS CDK. It runs locally in a mock mode that needs no AWS account.
 
-```
-web-subscriptions/
-├── apps/
-│   ├── landing/         # Public site: service offering, CTA to sign up (port 3000)
-│   └── subscriptions/   # Authenticated area: adapters + composition around @repo/core (port 3001)
-├── packages/
-│   ├── core/            # The hexagon: domain model, ports and use cases per module
-│   ├── ui/              # Chakra UI v3 component library + theme
-│   ├── design-tokens/   # Tokens Studio JSON -> Style Dictionary -> Chakra tokens
-│   ├── utils/           # Env validation, error types, cookie naming, BFF login URLs
-│   ├── types/           # Shared domain types
-│   └── config/          # Shared tsconfig presets + createNextConfig()
-├── infra/               # AWS CDK: Amplify Hosting apps, WAF association (dev/prod accounts)
-├── .github/workflows/   # CI, Deploy DEV (infra), Deploy PROD (infra + release)
-└── amplify.yml          # AWS Amplify Hosting build spec (monorepo)
-```
+## Why it exists
 
-## Tech stack
+Chocala is a SaaS where the members of an organization recognise each other with kudos. The web comes
+first: it is where people sign up, set up their organization and administer it, and its quick kudo works
+on a phone's browser before any mobile app exists
+([BDR-004](https://github.com/chocala-cloud/ai-product-engineering-context/blob/main/business-decisions/BDR-004-mobile-first-kudos-and-chat-channels.md)).
+The decisions that shape it:
 
-| Area | Choice |
-|---|---|
-| Runtime | Node.js 24 LTS · pnpm 12 · versions managed with mise (`.node-version`, `packageManager`) |
-| Monorepo | Turborepo 2 + pnpm workspaces |
-| Framework | Next.js 15.5 (App Router; Turbopack in dev) · React 19 — latest major supported by Amplify Hosting |
-| Language | TypeScript 6 (strict + `noUncheckedIndexedAccess`) |
-| UI | Chakra UI v3 + Emotion · next-themes (dark mode) |
-| Design tokens | Style Dictionary 5 + Tokens Studio transforms |
-| Validation | Zod 4 |
-| Lint/format | Biome 2 (no ESLint/Prettier) |
-| Tests | Vitest 5 + Testing Library (80% coverage gate) · Playwright · Storybook 10 |
-| Git hooks | Husky + lint-staged |
-| Auth | Cognito managed login through a BFF in `cdk-bff-subscriptions` (session cookie `__Host-avl-session`) |
-| Hosting | AWS Amplify Hosting (DEV auto on `main`, PROD via GitHub Actions) |
-| Infrastructure | AWS CDK v2 (TypeScript) · one stack per AWS account |
+- **Hosted on Amplify** with server-side rendering, on the Next.js major Amplify supports
+  ([ADR-004](https://github.com/chocala-cloud/ai-product-engineering-context/blob/main/decisions/ADR-004-host-frontends-on-amplify-hosting.md)).
+- **The browser holds no token.** Sign-in goes through the BFF in
+  [`cdk-bff-subscriptions`](https://github.com/chocala-cloud/cdk-bff-subscriptions), which keeps the session
+  and sets one cookie
+  ([ADR-003](https://github.com/chocala-cloud/ai-product-engineering-context/blob/main/decisions/ADR-003-authenticate-with-cognito-managed-login.md)).
+- **The Next.js server is the view BFF**: it composes each screen and calls client-agnostic API routes,
+  with no business rule of its own
+  ([ADR-016](https://github.com/chocala-cloud/ai-product-engineering-context/blob/main/decisions/ADR-016-nextjs-server-is-the-web-view-bff.md)).
+- **Onboarding is derived from the data**, never stored: the app asks the backend whether the person
+  exists and sends them to the step they are on
+  ([ADR-013](https://github.com/chocala-cloud/ai-product-engineering-context/blob/main/decisions/ADR-013-onboarding-user-driven-free-tier.md)).
+
+## Architecture
+
+[![web-subscriptions: the ChocalaWeb stack with its two Amplify apps, and the repositories and services around it](.github/readme/architecture.drawio.svg)](.github/readme/architecture.drawio.svg)
+
+The diagram shows what `main` deploys, read on 2026-12-06. Development and production are identical, each
+in its own account; development adds basic auth on both apps.
+
+- **`ChocalaWeb`** holds two Amplify apps with their custom domains: the landing at the zone's apex
+  (`chocala.cloud`, with `www` redirected) and the subscriptions app at `app.<zone>`. The subscriptions
+  app proxies `/api/*` to the BFF's HTTP API, so the browser talks to one origin, the BFF's cookies land on
+  `app.<zone>` and there is no CORS. Its server-side rendering calls the same API and adds the WAF's
+  origin header, read from a secret through its compute role.
+- **`ChocalaWebWaf`**, in `us-east-1`, associates the platform's web ACL with both apps. It creates
+  nothing while the platform's WAF is off, as it is today.
+- **Builds.** In development, Amplify builds `main` on every merge; in production, the release workflow
+  moves the `deploy-prod` branch and starts the build.
+
+Inside, it is a [Turborepo](https://turbo.build) with pnpm workspaces:
+
+| Workspace                     | What it holds                                                                    |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| `apps/landing`                | The public site: what Chocala offers, and the way in to sign up (port 3000)       |
+| `apps/subscriptions`          | The signed-in area: sign-in, onboarding, the adapters around `@repo/core` (3001) |
+| `packages/core`               | The hexagon: domain models, ports and use cases per module, with no dependencies |
+| `packages/ui`                 | The Chakra UI component library and theme                                        |
+| `packages/design-tokens`      | Tokens Studio JSON turned into Chakra tokens by Style Dictionary                 |
+| `packages/utils`, `types`, `config` | Environment validation and errors, shared types, `tsconfig` presets        |
+| `infra`                       | The AWS CDK app (TypeScript)                                                     |
+
+`@repo/core` compiles without DOM types, so the domain cannot import Next, React or `fetch`: the package
+boundary is the rule. The subscriptions app wires its adapters in two composition roots, one per request
+on the server and one in the browser, each with a real and a mock factory typed by one interface. The
+package graph is drawn in the context repository's
+[`ARCHITECTURE.md`](https://github.com/chocala-cloud/ai-product-engineering-context/blob/main/repos/web-subscriptions/ARCHITECTURE.md),
+the infrastructure in [`infra/README.md`](infra/README.md), and the whole system in the context
+repository's
+[AWS architecture](https://github.com/chocala-cloud/ai-product-engineering-context/blob/main/infrastructure/aws-architecture.md).
+
+## Costs
+
+Measured in AWS Cost Explorer for November 2026, in US dollars before tax:
+
+| What this repository uses                   | Development | Production |
+| ------------------------------------------- | ----------: | ---------: |
+| Amplify Hosting: builds, hosting and SSR    |        0.23 |       0.45 |
+| Secrets Manager: the GitHub token           |        0.40 |       0.40 |
+| **This repository**                         |    **0.63** |   **0.85** |
+
+The whole account, every repository and tax included, cost 4.56 in development and 4.49 in production.
+The split is by service: the `Project` tag on every stack is not yet a cost allocation tag.
 
 ## Getting started
 
-Requirements: [mise](https://mise.jdx.dev) (installs Node from `.node-version` and pnpm from
-`package.json#packageManager`, the same sources CI and Amplify use). Without mise: Node from
-`.node-version` with any version manager, plus `corepack enable`.
+Prerequisites: [mise](https://mise.jdx.dev), which installs Node from [`.node-version`](.node-version) and
+pnpm from `packageManager` in [`package.json`](package.json), the same sources CI and Amplify use.
 
 ```bash
 mise trust && mise install
 pnpm install
 cp apps/landing/.env.example apps/landing/.env.local
 cp apps/subscriptions/.env.example apps/subscriptions/.env.local
-pnpm dev                   # landing :3000 · subscriptions :3001
+pnpm dev    # landing on :3000, subscriptions on :3001, in mock mode
 ```
 
-A new git worktree has no `.env.local`: copy them there too, or the landing fails with
-`NEXT_PUBLIC_SUBSCRIPTIONS_URL: Invalid input`.
+The `.env.example` files start in **mock mode**: no AWS account, every outbound port answered by an
+in-memory mock. Sign in at `http://localhost:3001/mock/login` with `MOCK_USER_EMAIL` and
+`MOCK_USER_PASSWORD` from `apps/subscriptions/.env.local`. Two other modes need AWS:
 
-Never commit `.env*` files (except `.env.example`). Don't run `pnpm build` while `pnpm dev` is
-running: both write to each app's `.next/`.
+| Mode              | Set in `apps/subscriptions/.env.local` | Run               | Sign in                                                         |
+| ----------------- | -------------------------------------- | ----------------- | --------------------------------------------------------------- |
+| **Mock**          | `NEXT_PUBLIC_MOCK_MODE=true` (default) | `pnpm dev`        | `/mock/login`                                                   |
+| **Development**   | `WEB_API_URL=<the BFF's dev api-url>`  | `pnpm dev:remote` | Cognito's managed login in development, back to `https://localhost:3001` |
+| **Local backend** | `WEB_API_URL=http://localhost:<port>`  | `pnpm dev:remote` | Whatever that backend does                                       |
 
-### Mock or real backend
+`pnpm dev:remote` turns mock mode off, proxies `/api/*` to `WEB_API_URL` as Amplify does, and serves the
+subscriptions app on `https://localhost:3001` (the BFF's cookies are `__Host-` and `Secure`); the first
+run asks for your password to trust a local certificate authority (mkcert). The BFF's development URL is
+in SSM Parameter Store:
 
-`NEXT_PUBLIC_MOCK_MODE` in both apps' `.env.local` (keep them equal) picks what the subscriptions app
-talks to. The `.env.example` files start in mock mode.
-
-| Mode | `.env.local` | Run | Sign in |
-|---|---|---|---|
-| **Mock** (visual work, no AWS) | `NEXT_PUBLIC_MOCK_MODE=true`, `MOCK_USER_*` | `pnpm dev` | `/mock/login` with `MOCK_USER_EMAIL` / `MOCK_USER_PASSWORD` |
-| **DEV** | `WEB_API_URL=<DEV api-url>` in the subscriptions app's | `pnpm dev:remote` | DEV's Cognito managed login, back to `https://localhost:3001` |
-| **Local backend** | `WEB_API_URL=http://localhost:<port>` in the subscriptions app's | `pnpm dev:remote` | Whatever that backend does |
-
-- **Mock**: every outbound port has a mock adapter in `src/adapter/outbound/mock/<module>/` over
-  one in-memory store of the dev server. Each sign-in starts its own fake user from the seed
-  (`MOCK_USER_HAS_PERSON` decides whether it already has a person); restarting the dev server signs
-  everyone out. `MOCK_LATENCY_MS` slows the forms down to show the loading states. There is no
-  sign-up: the landing's Sign up also goes to `/mock/login`.
-- **DEV or a local backend**: `next dev` proxies the browser's `/api/*` to `WEB_API_URL`, as
-  Amplify's rewrite does in DEV, so cookies and the onboarding work as deployed. `pnpm dev:remote`
-  turns mock mode off in both apps whatever their `.env.local` says, serves the subscriptions app on
-  `https://localhost:3001` (the BFF's cookies are `__Host-` and `Secure`) and points the landing at
-  it. The DEV URL: `aws ssm get-parameter --name
-  /avila-labs/development/cdk-bff-subscriptions/api-url --query Parameter.Value --output text
-  --profile avila-labs-dev`. The first run asks for your password to trust its local certificate
-  authority (mkcert).
-- **Signing in against DEV**: the proxy sends `X-Forwarded-Host: localhost:3001`, and DEV's BFF then
-  returns from Cognito to `https://localhost:3001/api/auth/callback` and from the logout to the
-  local landing, `http://localhost:3000` (AVL-44; PROD lists no localhost URL). Keep port 3001: it
-  is the only localhost callback DEV's Cognito client accepts.
-
-## Commands
-
-| Command | What |
-|---|---|
-| `pnpm dev` | All apps in dev mode (generates design tokens first) |
-| `pnpm --filter @repo/landing dev` | One app |
-| `pnpm dev:remote` | Both apps against the real backend at `WEB_API_URL` (mock off, subscriptions on `https://localhost:3001`) |
-| `pnpm --filter @repo/subscriptions build:mock` | A mock build in `.next-mock`, for the E2E |
-| `pnpm build` | Build packages + apps |
-| `pnpm lint` / `pnpm format:write` | Biome |
-| `pnpm type-check` | TypeScript |
-| `pnpm test` / `pnpm test:coverage` | Vitest |
-| `pnpm test:e2e` | Playwright (both apps; first time: `pnpm exec playwright install chromium`) |
-| `pnpm storybook` | UI catalog on :6006 |
-| `pnpm synth` | Synthesize CDK stacks (no AWS access) |
-
-## Architecture
-
-### Monorepo
-
-- **pnpm workspaces** (`apps/*`, `packages/*`, `infra`), internal deps as `workspace:*`, scope `@repo/*`.
-- **Turborepo** orchestrates and caches tasks; tasks depend on `^build`, which in practice generates
-  the design tokens before `ui` and the apps.
-- `core`, `ui`, `utils` and `types` are **Just-in-Time packages**: no build step, `exports` point to `src/*.ts`
-  and each Next app compiles them via `transpilePackages`. `design-tokens` is the only package with a
-  build (generates TypeScript from JSON into `build/`, gitignored).
-- `config` holds the `tsconfig` presets and `createNextConfig()`.
-
-```
-landing ─┐
-         ├─> @repo/ui ──> @repo/design-tokens
-subs. ───┤
-   │     └─> @repo/utils (env, errors, cookies, login URLs)
-   └───────> @repo/core (session, onboarding: model, ports, use cases)
+```bash
+aws ssm get-parameter --profile avila-labs-dev \
+  --name /avila-labs/development/cdk-bff-subscriptions/api-url --query Parameter.Value --output text
 ```
 
-### Hexagonal architecture (subscriptions)
+A new git worktree has no `.env.local`: copy them there too. Never commit an `.env*` file other than
+`.env.example`, and do not run `pnpm build` while `pnpm dev` runs: both write to each app's `.next/`.
 
-Ports and adapters ([Cockburn](https://alistair.cockburn.us/hexagonal-architecture/)), with the layer
-names of `cdk-bff-subscriptions` and `cdk-modulith-core`:
+Commands verified on 2026-12-06.
 
-| Piece | Where |
-|---|---|
-| Domain model, inbound ports (`*Port`, `*OutputValue`), outbound ports (`*Client`), use cases | `packages/core/src/<module>/domain/{model,port/{inbound,outbound},usecase}` |
-| Inbound adapters | `apps/subscriptions/src/app` (routes), `src/middleware.ts`, `src/adapter/inbound/{next,ui}` (redirects, forms and their validation) |
-| Outbound adapters | `src/adapter/outbound/bff` (BFF clients: SSR via `WEB_API_URL`, browser via `/api/*`), `src/adapter/outbound/secretsmanager` (the origin-verify secret the SSR sends to the BFF, see [infra/README.md](./infra/README.md)) and `src/adapter/outbound/mock/<module>` (`NEXT_PUBLIC_MOCK_MODE`, see [Mock or real backend](#mock-or-real-backend)) |
-| Composition roots | `src/composition/server.ts` (per request, React `cache`) and `src/composition/browser.ts` (module scope). Each builds its clients with a BFF and a mock factory typed by one interface, so a port without its mock fails the type check |
+## Deploy
 
-`@repo/core` has no dependencies and compiles without DOM types, so the domain cannot import Next,
-React or `fetch`: the package boundary is what enforces the rule. Wire formats (Zod) and form
-validation live in the adapters. A new feature is a module in `packages/core/src/<module>` plus its
-adapters and wiring in the app; the code walkthrough is local, in `docs/guia-codigo` (gitignored).
+| When                                  | Workflow                                          | What it does                                                                     |
+| ------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A pull request, a merge to `main`     | [CI](.github/workflows/ci.yml)                    | Lint, types, tests, build, CDK synth and the end-to-end tests                    |
+| A pull request touching `infra/`      | [Deploy DEV](.github/workflows/deploy-dev.yml)    | `cdk diff` against development, in the job summary                               |
+| A merge to `main`                     | Amplify, on its own                               | Builds both apps for development                                                 |
+| A merge to `main` touching `infra/`   | [Deploy DEV](.github/workflows/deploy-dev.yml)    | `cdk deploy 'ChocalaWeb*-development'`                                           |
+| A `vX.Y.Z` tag, or by hand            | [Deploy PROD](.github/workflows/deploy-prod.yml)  | CI, moves `deploy-prod`, `cdk deploy 'ChocalaWeb*-production'`, Amplify release  |
 
-`@repo/types` exists but no app consumes it yet; add it as a dependency when needed.
+The workflows reach AWS through GitHub OIDC roles; only repository admins can push a release tag. The
+first rollout's order across repositories, the custom domains, the flags in
+[`infra/lib/config/environments.ts`](infra/lib/config/environments.ts) and the Amplify build spec
+([`amplify.yml`](amplify.yml)) are explained in [`infra/README.md`](infra/README.md).
 
-### Apps
+## Usage
 
-- **landing (3000)**: public site (service offering, plans, CTA), static-first and indexable, always
-  in light mode. Sign in / Sign up link to `<subscriptions>/api/auth/login` (`?screen=signup` for
-  sign-up), where cdk-bff-subscriptions starts the Cognito managed-login flow; with `NEXT_PUBLIC_MOCK_MODE=true`
-  both go to the subscriptions app's `/mock/login`.
-- **subscriptions (3001)**: authenticated area, not indexed. Authentication is a BFF in the
-  `cdk-bff-subscriptions` repo: `lambda-auth` runs the OAuth 2.0 flow with **Cognito managed login**,
-  keeps the tokens in DynamoDB and sets the session cookie `__Host-avl-session`. The browser calls
-  `/api/*` on its own origin and Amplify proxies it to `cdk-bff-subscriptions` (see
-  [infra/README.md](./infra/README.md)). This app never handles tokens:
-  - `src/middleware.ts` only checks that the session cookie exists (`needsLogin()` in `@repo/utils`)
-    and otherwise answers 307 to `/api/auth/login?returnTo=<page>`. The matcher skips `/api/*` and
-    static files.
-  - Pages resolve the onboarding step with `ResolveAccessUseCase` (ADR-013: the step is derived from
-    the data, never stored) over `BffPersonLookupClient`, which asks `GET ${WEB_API_URL}/v1/people/me`
-    (cdk-modulith-core) forwarding the browser's `Cookie`: `401` → login; `404` with
-    `code: person_not_found` → `person`; `200` → `organization` (there is no organization API yet, so
-    nobody gets past it). The session's `personId` says nothing here: since AVL-16 every identity has
-    one from the start. A `404` without that code (the HTTP API's own, for a route it lacks) is a
-    failure, so a missing route cannot loop the user between the steps. Each step page calls
-    `requireOnboardingStep(<step>)`, which sends any other step to its own page; `/` and
-    `/onboarding` only call `redirectToCurrentStep()`. A BFF failure (5xx, timeout, unreadable body)
-    is a `BackendServiceError`, never a trip to the login.
-  - **Origin proof**: in Amplify the SSR reads cdk-platform-infra's origin-verify secret
-    (`WEB_API_ORIGIN_SECRET_NAME`; cached 5 minutes per server instance, one read in flight, 2 s
-    timeout) and sends it as `x-amzn-waf-origin-verify` on every call to `WEB_API_URL`, whatever the
-    WAF mode: Amplify env vars are fixed at build, so the SSR cannot know it. A failed read logs a
-    warning and calls without the header (fail open: by mode, the BFF ignores that, logs it or answers
-    `401`). A `401` to a session sent that way is a `BackendServiceError`: it comes from the origin
-    check, and reading it as a lost session would loop through the login. Unset locally and in mock
-    mode, so no header.
-  - **Person step** (`/onboarding/person`): the form asks for what `CreatePerson` needs (first name,
-    optional last name, email prefilled from `GET ${WEB_API_URL}/v1/identities/me`, empty if that
-    fails, and nationality from the 249 ISO 3166-1 codes, named on the server). It posts
-    `/api/v1/people` and on `201` goes straight to the organization step: the core creates the person
-    in one idempotent conditional write (a repeated post answers `201` with the same person), and
-    `GET /v1/people/me` reads it strongly consistent, so there is nothing to wait for. A `401` (no
-    session, or one the BFF's authorizer no longer accepts) goes to the login; a `403` is a refusal,
-    not a lost session.
-  - **Organization step** (`/onboarding/organization`): the form is visual only until the
-    organization API exists; **Create organization** does nothing.
-  - **Sign out** is a form `POST /api/auth/logout`, not `fetch`: only a navigation follows the BFF's
-    302 to Cognito's logout.
-  - With `NEXT_PUBLIC_MOCK_MODE=true` the composition uses the mock adapters and nothing calls the
-    BFF; otherwise `WEB_API_URL` is required. The mock's login (`app/mock/login/page.mock.tsx`) is a
-    route only in a mock build: `next.config.ts` adds the `mock.tsx` page extension only then, so
-    Amplify, where the flag is off, never serves it. Its server actions refuse to run outside mock
-    mode, since a server action is a public endpoint even when nothing calls it.
+What a person sees today, from the mock mode on 2026-12-06:
 
-  The E2E has two projects. `bff` runs against a fake BFF for the SSR (`e2e/fake-bff.mjs`), which
-  also stands in for Secrets Manager and refuses calls without the origin-verify header (the WAF's
-  `enforce` mode), and fakes
-  the browser's `/api/*` with `page.route`; it also checks there is no `/mock/login`. `mock` walks
-  the onboarding against a mock build served from `.next-mock` (`pnpm build:mock` in CI). Both wait
-  on the port instead of `/`.
+| The landing page                                         | Signing in (mock mode)                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------ |
+| ![The landing page](.github/readme/landing.png)          | ![The mock sign-in](.github/readme/sign-in-mock.png)         |
+| **Onboarding, step 1: your details**                     | **Onboarding, step 2: your organization**                    |
+| ![The person step](.github/readme/onboarding-person.png) | ![The organization step](.github/readme/onboarding-organization.png) |
 
-### Conventions
+1. **Landing.** _Sign up_ and _Sign in_ go to the subscriptions app's `/api/auth/login`, where the BFF
+   starts Cognito's managed login; in mock mode both go to `/mock/login`.
+2. **Sign-in.** The app's middleware only checks that the session cookie exists; the BFF decides the
+   rest.
+3. **Your details.** The page asks the backend for the person (`GET /v1/people/me`). Without one, it
+   shows this form, with the email prefilled from the account, and posts `/api/v1/people`.
+4. **Your organization.** The form is visual only until the organization API exists: _Create
+   organization_ does nothing yet.
 
-- **Environment**: each app declares its variables once with `createEnv()` (`@repo/utils`) and a Zod
-  schema. Server-only config imports `'server-only'`; `NEXT_PUBLIC_*` values are referenced one by one
-  so Next inlines them. Invalid variables fail the build listing every issue.
-- **Errors**: extend `AppError` (`ConfigurationError`, `BackendServiceError`); user-facing messages go
-  through `ErrorMapper`, which never leaks internal details.
-- **Services** (server-side integrations): interface `IXxxService` + class + exported singleton.
-- **Styling**: Chakra UI v3 with semantic tokens only (no hardcoded colors); palette and typography
-  from `@repo/design-tokens`; dark mode via `next-themes`. Single brand, tenant-ready.
+## Tests
+
+```bash
+pnpm test             # Vitest: unit, component, integration and architecture tests
+pnpm test:coverage    # the same, with the 80% coverage gate
+pnpm test:e2e         # Playwright, both apps (first time: pnpm exec playwright install chromium)
+pnpm storybook        # the UI catalogue on :6006
+```
+
+| Layer            | Tool                                        | Proves                                                                       |
+| ---------------- | ------------------------------------------- | ---------------------------------------------------------------------------- |
+| Unit, component  | Vitest and Testing Library                  | The use cases, the adapters and the components, next to their source         |
+| Integration      | Vitest, the real AWS SDK against a local fake | An adapter that talks to AWS, such as the origin-verify secret's reader     |
+| Architecture     | Vitest, import rules over the source graph  | The subscriptions app's layers import only what they may                     |
+| End to end       | Playwright                                  | The onboarding against a fake BFF, and the whole flow against a mock build   |
+| Visual           | Storybook, with its accessibility addon     | Each UI component in isolation                                               |
+
+A new feature is a module in `packages/core/src/<module>` with its use-case tests, its adapters and
+their tests in the app, its mock adapter (the composition's types refuse a port without one), and an
+end-to-end path when it adds a screen.
 
 ## Development
 
-### Code quality
+- **Code quality.** [Biome](https://biomejs.dev) is the only linter and formatter (`pnpm lint`,
+  `pnpm format:write`); TypeScript is strict (`pnpm type-check`). A pre-commit hook runs Biome on the
+  staged files.
+- **Environment.** Each app declares its variables once, with a Zod schema; invalid variables fail the
+  build and list every issue.
+- **Styling.** Chakra UI with semantic tokens only, from `@repo/design-tokens`; dark mode through
+  `next-themes`.
+- **Debugging.** [`.vscode/launch.json`](.vscode/launch.json) starts both apps in mock or remote mode
+  with the debugger attached to the Next server, in VS Code or Kiro.
+- **AWS access** comes from the SSO profiles `avila-labs-dev` and `avila-labs-prod`; the repository's
+  `.envrc` sets the development profile through [direnv](https://direnv.net).
+- **Adding a package:** copy `packages/utils`, then add it to the root `tsconfig.json` paths and to
+  `transpilePackages` in [`packages/config/next.config.base.ts`](packages/config/next.config.base.ts).
 
-- **Biome 2** is the only linter/formatter: single quotes, semicolons, trailing commas (es5),
-  2 spaces, line width 100, strict a11y rules, organized imports.
-- **pre-commit**: `lint-staged` runs `biome check --write` on staged files.
-- **commit-msg**: minimum 10 characters. Convention: `feat(TICKET-123) short description`.
-- VS Code: install the recommended extensions; format on save uses Biome.
+Each package documents itself: [core](packages/core/README.md), [ui](packages/ui/README.md),
+[design-tokens](packages/design-tokens/README.md), [utils](packages/utils/README.md),
+[config](packages/config/README.md).
 
-### Testing
+## Security
 
-| Level | Tool | Location | Command |
-|---|---|---|---|
-| Unit / component | Vitest + Testing Library (jsdom) | `packages/*/src/__tests__/`, `apps/subscriptions/src/__tests__/` (its adapters), `infra/test/` (folders mirror the source) | `pnpm test` |
-| Integration | Vitest, the real AWS SDK against a local HTTP fake | `*.integration.test.ts` next to the adapter's unit test | `pnpm test` |
-| Architecture | Vitest, import rules over the source graph | `apps/subscriptions/src/__tests__/architecture/` | `pnpm test` |
-| Coverage | v8, **80%** lines/branches/functions/statements | – | `pnpm test:coverage` |
-| E2E | Playwright (Chromium) | `apps/*/e2e/` | `pnpm test:e2e` |
-| Visual | Storybook 10 (+ a11y addon) | `packages/ui/src/components/__stories__/` | `pnpm storybook` |
+- **No token in the browser.** The session is the BFF's `__Host-` cookie; the app's middleware never
+  reads a token.
+- **The mock sign-in exists only in mock builds.** Its page is added only when mock mode is on, and its
+  server actions refuse to run otherwise; Amplify builds with mock mode off.
+- **Secrets stay in AWS.** The GitHub token Amplify uses and the origin-verify value live in Secrets
+  Manager; no `.env` file other than the examples is committed.
+- **Reporting a vulnerability:** use this repository's Security tab, _Report a vulnerability_, rather
+  than a public issue.
 
-Locally Playwright starts the dev servers; in CI it runs against `next start` after `pnpm build` and
-`pnpm --filter @repo/subscriptions build:mock`.
+## Contributing
 
-### Debugging (Kiro or VS Code)
+Contributions are by invitation, and issues are welcome. Branches, commits and pull requests follow the
+conventions in the context repository's
+[`CONTRIBUTING.md`](https://github.com/chocala-cloud/ai-product-engineering-context/blob/main/CONTRIBUTING.md).
+`.orca/new-worktree.sh` creates a worktree for a new branch with that naming.
 
-`.vscode/launch.json` works in both editors (Kiro is built on Code OSS). In **Run and Debug**, start
-**Debug Both Apps (mock or .env.local)** or **Debug Both Apps (remote)**, the same as `pnpm dev` and
-`pnpm dev:remote`, and set breakpoints in server code: pages, adapters, composition, server
-actions. Each app runs through `pnpm --filter`, not turbo, so the debugger attaches to the Next
-server. Turbopack's source maps point at the files themselves, so no path mapping is needed.
-**Debug Browser (Chrome, 3000)** adds the client components.
+## Status
 
-### AWS access
+The landing page, sign-in and the first onboarding step are deployed in both environments. The
+organization step waits for the organization API; the product tour, teams and the kudos follow
+([BDR-005](https://github.com/chocala-cloud/ai-product-engineering-context/blob/main/business-decisions/BDR-005-mvp-first-steps.md)).
+Work in progress is tracked in this repository's
+[issues](https://github.com/chocala-cloud/web-subscriptions/issues).
 
-AWS credentials come from **IAM Identity Center (SSO)** profiles in `~/.aws/config`
-(`avila-labs-dev`, `avila-labs-prod`, region `eu-west-1`); no long-lived access keys. The repo
-`.envrc` ([direnv](https://direnv.net)) sets `AWS_PROFILE=avila-labs-dev` on entering the directory.
-PROD always needs an explicit `--profile avila-labs-prod`.
+## Licence
 
-```bash
-direnv allow                             # once, and after .envrc changes
-aws sso login --sso-session avila-labs   # once per session
-aws sts get-caller-identity              # confirm you are in the DEV account
-```
-
-Personal overrides go in `.envrc.local` (gitignored).
-
-### Adding things
-
-- **Dependency to one workspace:** `pnpm --filter @repo/subscriptions add <pkg>`
-- **New package:** copy `packages/utils`, rename, add it to the root `tsconfig.json` paths and to
-  `transpilePackages` in `packages/config/next.config.base.ts`.
-- **New UI component:** file in `packages/ui/src/components/`, export in `src/index.ts`, test + story.
-- **Dependency build scripts:** pnpm blocks them by default; allowed ones are listed in
-  `pnpm-workspace.yaml` → `allowBuilds` (approve new ones with `pnpm approve-builds`).
-
-## Infrastructure and deployment
-
-DEV frontends deploy automatically on merge to `main`; PROD deploys from a `vX.Y.Z` tag, which only repository admins can create.
-Infrastructure (AWS CDK), Amplify, custom domains, the contract with `cdk-platform-infra` and the
-CI/CD pipelines are documented in [infra/README.md](./infra/README.md).
-
-## Package docs
-
-[core](./packages/core/README.md) · [ui](./packages/ui/README.md) · [design-tokens](./packages/design-tokens/README.md) ·
-[utils](./packages/utils/README.md) · [config](./packages/config/README.md)
+© 2026 Anderson Gonzalez. All rights reserved.
