@@ -12,14 +12,18 @@
     "format": "biome format .",
     "format:write": "biome check --write .",
     "type-check": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report playwright-report",
-    "clean": "rm -rf .next .turbo node_modules playwright-report test-results"
+    "clean": "rm -rf .next .turbo node_modules coverage playwright-report test-results"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.37.0",
     "@emotion/react": "^11.14.0",
+    "@repo/design-tokens": "workspace:*",
     "@repo/ui": "workspace:*",
     "@repo/utils": "workspace:*",
     "next": "^15.5.29",

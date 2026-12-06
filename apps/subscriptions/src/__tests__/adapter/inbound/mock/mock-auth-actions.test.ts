@@ -46,6 +46,25 @@ describe('signInMock', () => {
     expect(cookieJar.set).not.toHaveBeenCalled();
   });
 
+  it('keeps the language the landing sent, as the middleware does after the BFF login', async () => {
+    const signingIn = signInMock(
+      SIGN_IN_MOCK_IDLE,
+      form({ ...credentials, returnTo: '/?lang=es' })
+    );
+
+    await expect(signingIn).rejects.toThrow(Redirected);
+    expect(redirect).toHaveBeenCalledWith('/?lang=es');
+    expect(cookieJar.values.get('avl-locale')).toBe('es');
+  });
+
+  it('sets no language without one in returnTo', async () => {
+    await expect(
+      signInMock(SIGN_IN_MOCK_IDLE, form({ ...credentials, returnTo: '/?lang=fr' }))
+    ).rejects.toThrow(Redirected);
+
+    expect(cookieJar.values.has('avl-locale')).toBe(false);
+  });
+
   it('opens a session from the seed and goes back to the page', async () => {
     const signingIn = signInMock(
       SIGN_IN_MOCK_IDLE,

@@ -27,6 +27,9 @@ export type EnvironmentConfig = {
       subscriptions: string;
     };
     redirectWww: boolean;
+    // The landing's amplifyapp host, sent with a 301 to the apex so Google sees no duplicate.
+    // Written out: the App's own defaultDomain in its rules is a circular dependency
+    landingDefaultHost?: string;
   };
 
   webApi: {
@@ -43,6 +46,11 @@ export type EnvironmentConfig = {
     enabled: boolean;
     usernameParameter?: string;
     passwordParameter?: string;
+  };
+
+  seo: {
+    // The landing allows crawling and indexing: PROD only
+    indexable: boolean;
   };
 
   cookiePrefix: string;
@@ -81,6 +89,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
       usernameParameter: '/avila-labs/development/web-subscriptions/basic-auth/username',
       passwordParameter: '/avila-labs/development/web-subscriptions/basic-auth/password',
     },
+    seo: { indexable: false },
     cookiePrefix: 'avl-',
     mockMode: false,
   },
@@ -100,6 +109,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
         subscriptions: 'app',
       },
       redirectWww: true,
+      landingDefaultHost: 'deploy-prod.d3al9ewlvvp7g.amplifyapp.com',
     },
     webApi: {
       enabled: true,
@@ -113,6 +123,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
     basicAuth: {
       enabled: false,
     },
+    seo: { indexable: true },
     cookiePrefix: 'avl-',
   },
 };

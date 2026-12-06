@@ -2,31 +2,30 @@
 
 import type { CreatePersonOutputValue } from '@repo/core/onboarding';
 import { Alert, Button, Field, Grid, Input, NativeSelect, Text, VStack } from '@repo/ui';
-import { buildLoginPath } from '@repo/utils';
+import { buildLoginPath, type Locale } from '@repo/utils';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
 import { ONBOARDING_ORGANIZATION_PATH, ONBOARDING_PATH } from '@/adapter/inbound/paths';
 import type { Country } from '@/adapter/inbound/ui/countries';
-import { personFormSchema } from '@/adapter/inbound/ui/person-form-schema';
+import { createPersonFormSchema } from '@/adapter/inbound/ui/person-form-schema';
 import { createPerson } from '@/composition/browser';
 import { publicEnv } from '@/config/public-env';
+import type { PersonFormTexts } from '@/i18n/dictionary';
 
 type FieldName = 'firstName' | 'lastName' | 'email' | 'nationality';
 type FieldErrors = Partial<Record<FieldName, string>>;
-
-const FAILURE_MESSAGES = {
-  rejected: "We couldn't save your details. Check them and try again.",
-  failed: 'Something went wrong. Try again in a moment.',
-} as const;
 
 export interface PersonFormProps {
   defaultEmail: string;
   // Named on the server: Node's and the browser's ICU may name a country differently
   countries: Country[];
+  // The app's language, stored with the person
+  locale: Locale;
+  texts: PersonFormTexts;
 }
 
-export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
+export function PersonForm({ defaultEmail, countries, locale, texts }: PersonFormProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -40,14 +39,14 @@ export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
         buildLoginPath(ONBOARDING_PATH, { mock: publicEnv.NEXT_PUBLIC_MOCK_MODE })
       );
     } else {
-      setFailure(FAILURE_MESSAGES[status]);
+      setFailure(texts.failures[status]);
       setBusy(false);
     }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = personFormSchema.safeParse(
+    const parsed = createPersonFormSchema(texts.validation).safeParse(
       Object.fromEntries(new FormData(event.currentTarget))
     );
     if (!parsed.success) {
@@ -64,7 +63,7 @@ export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
     setErrors({});
     setFailure(null);
     setBusy(true);
-    settle(await createPerson.handle(parsed.data));
+    settle(await createPerson.handle({ ...parsed.data, locale }));
   }
 
   return (
@@ -79,14 +78,14 @@ export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
         >
           <Field.Root required disabled={busy} invalid={errors.firstName !== undefined}>
             <Field.Label>
-              First name <Field.RequiredIndicator />
+              {texts.firstName} <Field.RequiredIndicator />
             </Field.Label>
             <Input name="firstName" autoComplete="given-name" placeholder="Ana" />
             <Field.ErrorText>{errors.firstName}</Field.ErrorText>
           </Field.Root>
 
           <Field.Root disabled={busy} invalid={errors.lastName !== undefined}>
-            <Field.Label>Last name</Field.Label>
+            <Field.Label>{texts.lastName}</Field.Label>
             <Input name="lastName" autoComplete="family-name" placeholder="García" />
             <Field.ErrorText>{errors.lastName}</Field.ErrorText>
           </Field.Root>
@@ -98,13 +97,13 @@ export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
             gridColumn="1 / -1"
           >
             <Field.Label>
-              Email <Field.RequiredIndicator />
+              {texts.email} <Field.RequiredIndicator />
             </Field.Label>
             <Input name="email" type="email" autoComplete="email" defaultValue={defaultEmail} />
             {errors.email ? (
               <Field.ErrorText>{errors.email}</Field.ErrorText>
             ) : (
-              <Field.HelperText>From your account. You can change it.</Field.HelperText>
+              <Field.HelperText>{texts.emailHelper}</Field.HelperText>
             )}
           </Field.Root>
 
@@ -115,10 +114,14 @@ export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
             gridColumn="1 / -1"
           >
             <Field.Label>
-              Nationality <Field.RequiredIndicator />
+              {texts.nationality} <Field.RequiredIndicator />
             </Field.Label>
             <NativeSelect.Root>
-              <NativeSelect.Field name="nationality" defaultValue="" placeholder="Choose a country">
+              <NativeSelect.Field
+                name="nationality"
+                defaultValue=""
+                placeholder={texts.nationalityPlaceholder}
+              >
                 {countries.map(({ code, name }) => (
                   <option key={code} value={code}>
                     {name}
@@ -133,11 +136,11 @@ export function PersonForm({ defaultEmail, countries }: PersonFormProps) {
 
         <VStack alignItems="stretch" gap={3}>
           <Button type="submit" size="lg" loading={busy} w="full">
-            Continue
+            {texts.submit}
           </Button>
           {busy && (
             <Text role="status" textAlign="center" fontSize="sm" color="fg.muted">
-              Setting up your account…
+              {texts.submitting}
             </Text>
           )}
         </VStack>

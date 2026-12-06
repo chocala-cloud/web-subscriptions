@@ -17,6 +17,7 @@ const details: PersonDetails = {
   lastName: 'Lovelace',
   email: 'ada@example.com',
   nationality: 'GB',
+  locale: 'es',
 };
 
 function signIn(): string {
@@ -39,6 +40,7 @@ describe('createMockPerson', () => {
     ['an empty first name', { ...details, firstName: '  ' }],
     ['an email that is not one', { ...details, email: 'ada' }],
     ['an unknown country', { ...details, nationality: 'XX' }],
+    ['a language that is not a BCP 47 tag', { ...details, locale: 'spanish' }],
   ])('rejects %s and stores nothing', async (_case, invalid) => {
     const sessionId = signIn();
 

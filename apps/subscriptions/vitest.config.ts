@@ -14,6 +14,7 @@ export default defineConfig({
         'src/adapter/inbound/ui/*.ts',
         'src/adapter/inbound/next/*.ts',
         'src/adapter/inbound/mock/*.ts',
+        'src/i18n/**/*.ts',
       ],
       exclude: ['**/__tests__/**'],
       thresholds: {

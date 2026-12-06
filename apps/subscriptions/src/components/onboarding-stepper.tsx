@@ -1,23 +1,22 @@
 import type { OnboardingStep } from '@repo/core/onboarding';
 import { Box, Grid, HStack, Text, VStack } from '@repo/ui';
+import type { Dictionary } from '@/i18n/dictionary';
 
-const STEPS: readonly { step: OnboardingStep; label: string }[] = [
-  { step: 'person', label: 'Your details' },
-  { step: 'organization', label: 'Your organization' },
-];
+const STEPS: readonly OnboardingStep[] = ['person', 'organization'];
 
 export interface OnboardingStepperProps {
   step: OnboardingStep;
+  texts: Dictionary['stepper'];
 }
 
-export function OnboardingStepper({ step }: OnboardingStepperProps) {
-  const current = STEPS.findIndex((item) => item.step === step) + 1;
-  const caption = `Step ${current} of ${STEPS.length}`;
+export function OnboardingStepper({ step, texts }: OnboardingStepperProps) {
+  const current = STEPS.indexOf(step) + 1;
+  const caption = texts.caption(current, STEPS.length);
 
   return (
     <VStack
       role="progressbar"
-      aria-label="Onboarding progress"
+      aria-label={texts.label}
       aria-valuemin={0}
       aria-valuemax={STEPS.length}
       aria-valuenow={current}
@@ -29,12 +28,13 @@ export function OnboardingStepper({ step }: OnboardingStepperProps) {
         {caption}
       </Text>
       <Grid templateColumns={`repeat(${STEPS.length}, minmax(0, 1fr))`} gap={2}>
-        {STEPS.map(({ label }, index) => {
+        {STEPS.map((item, index) => {
+          const label = texts.steps[item];
           const position = index + 1;
           const isReached = position <= current;
           const isDone = position < current;
           return (
-            <VStack key={label} alignItems="stretch" gap={2}>
+            <VStack key={item} alignItems="stretch" gap={2}>
               <Box h="6px" borderRadius="full" bg={isReached ? 'primary.solid' : 'primary.muted'} />
               <HStack
                 gap="6px"

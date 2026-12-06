@@ -35,10 +35,12 @@ The diagram shows what `main` deploys, read on 2026-12-06. Development and produ
 in its own account; development adds basic auth on both apps.
 
 - **`ChocalaWeb`** holds two Amplify apps with their custom domains: the landing at the zone's apex
-  (`chocala.cloud`, with `www` redirected) and the subscriptions app at `app.<zone>`. The subscriptions
-  app proxies `/api/*` to the BFF's HTTP API, so the browser talks to one origin, the BFF's cookies land on
-  `app.<zone>` and there is no CORS. Its server-side rendering calls the same API and adds the WAF's
-  origin header, read from a secret through its compute role.
+  (`chocala.cloud`, with `www` redirected, and in production its Amplify domain too) and the
+  subscriptions app at `app.<zone>`. The subscriptions app proxies `/api/*` to the BFF's HTTP API, so
+  the browser talks to one origin, the BFF's cookies land on `app.<zone>` and there is no CORS. Its
+  server-side rendering calls the same API and adds the WAF's origin header, read from a secret through
+  its compute role. Only production's landing lets search engines in; the subscriptions app tells them
+  to index nothing (`X-Robots-Tag`).
 - **`ChocalaWebWaf`**, in `us-east-1`, associates the platform's web ACL with both apps. It creates
   nothing while the platform's WAF is off, as it is today.
 - **Builds.** In development, Amplify builds `main` on every merge; in production, the release workflow
@@ -48,7 +50,7 @@ Inside, it is a [Turborepo](https://turbo.build) with pnpm workspaces:
 
 | Workspace                     | What it holds                                                                    |
 | ----------------------------- | -------------------------------------------------------------------------------- |
-| `apps/landing`                | The public site: what Chocala offers, and the way in to sign up (port 3000)       |
+| `apps/landing`                | The public site in Spanish and English: what Chocala offers, the way in (3000)   |
 | `apps/subscriptions`          | The signed-in area: sign-in, onboarding, the adapters around `@repo/core` (3001) |
 | `packages/core`               | The hexagon: domain models, ports and use cases per module, with no dependencies |
 | `packages/ui`                 | The Chakra UI component library and theme                                        |
@@ -135,18 +137,21 @@ first rollout's order across repositories, the custom domains, the flags in
 
 What a person sees today, from the mock mode on 2026-12-06:
 
-| The landing page                                         | Signing in (mock mode)                                       |
+| The landing page, in English at `/en`                    | Signing in (mock mode)                                       |
 | -------------------------------------------------------- | ------------------------------------------------------------ |
 | ![The landing page](.github/readme/landing.png)          | ![The mock sign-in](.github/readme/sign-in-mock.png)         |
 | **Onboarding, step 1: your details**                     | **Onboarding, step 2: your organization**                    |
 | ![The person step](.github/readme/onboarding-person.png) | ![The organization step](.github/readme/onboarding-organization.png) |
 
-1. **Landing.** _Sign up_ and _Sign in_ go to the subscriptions app's `/api/auth/login`, where the BFF
-   starts Cognito's managed login; in mock mode both go to `/mock/login`.
+1. **Landing.** Spanish at `/` and English at `/en`, each page linking to its twin. _Sign up_ and
+   _Sign in_ go to the subscriptions app's `/api/auth/login`, where the BFF starts Cognito's managed
+   login; in mock mode both go to `/mock/login`. Both carry the page's language.
 2. **Sign-in.** The app's middleware only checks that the session cookie exists; the BFF decides the
-   rest.
+   rest. The app speaks the language the landing passed (`?lang=`, then kept in a cookie), else the
+   browser's, else Spanish.
 3. **Your details.** The page asks the backend for the person (`GET /v1/people/me`). Without one, it
-   shows this form, with the email prefilled from the account, and posts `/api/v1/people`.
+   shows this form, with the email prefilled from the account, and posts `/api/v1/people` with the
+   person's language.
 4. **Your organization.** The form is visual only until the organization API exists: _Create
    organization_ does nothing yet.
 
@@ -163,8 +168,8 @@ pnpm storybook        # the UI catalogue on :6006
 | ---------------- | ------------------------------------------- | ---------------------------------------------------------------------------- |
 | Unit, component  | Vitest and Testing Library                  | The use cases, the adapters and the components, next to their source         |
 | Integration      | Vitest, the real AWS SDK against a local fake | An adapter that talks to AWS, such as the origin-verify secret's reader     |
-| Architecture     | Vitest, import rules over the source graph  | The subscriptions app's layers import only what they may                     |
-| End to end       | Playwright                                  | The onboarding against a fake BFF, and the whole flow against a mock build   |
+| Architecture     | Vitest, rules over the source graph         | The app's layers import only what they may; the landing keeps one route tree per language and SEO on every page |
+| End to end       | Playwright                                  | The onboarding against a fake BFF, the whole flow against a mock build, and the landing's languages and SEO |
 | Visual           | Storybook, with its accessibility addon     | Each UI component in isolation                                               |
 
 A new feature is a module in `packages/core/src/<module>` with its use-case tests, its adapters and

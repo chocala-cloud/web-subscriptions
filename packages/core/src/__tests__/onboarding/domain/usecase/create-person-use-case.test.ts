@@ -3,7 +3,12 @@ import type { PersonDetails } from '../../../../onboarding/domain/model/person-d
 import type { CreatePersonResult } from '../../../../onboarding/domain/port/outbound/person-client';
 import { CreatePersonUseCase } from '../../../../onboarding/domain/usecase/create-person-use-case';
 
-const details: PersonDetails = { firstName: 'Ada', email: 'ada@example.com', nationality: 'GB' };
+const details: PersonDetails = {
+  firstName: 'Ada',
+  email: 'ada@example.com',
+  nationality: 'GB',
+  locale: 'es',
+};
 
 describe('CreatePersonUseCase', () => {
   it.each([

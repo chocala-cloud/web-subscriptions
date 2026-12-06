@@ -70,6 +70,19 @@ test.describe('Subscriptions', () => {
     expect(response.status()).toBe(404);
   });
 
+  test('tells search engines to index nothing, pages and redirects alike', async ({ request }) => {
+    const responses = await Promise.all([
+      request.get('/onboarding/person', { headers: { cookie: `${SESSION}=unlinked` } }),
+      request.get('/', { maxRedirects: 0 }),
+      request.get('/no-such-page', { headers: { cookie: `${SESSION}=linked` } }),
+    ]);
+
+    expect(responses.map((response) => response.status())).toEqual([200, 307, 404]);
+    for (const response of responses) {
+      expect(response.headers()['x-robots-tag'], response.url()).toBe('noindex, nofollow');
+    }
+  });
+
   test('has no mock login outside mock mode', async ({ request }) => {
     const response = await request.get('/mock/login', { maxRedirects: 0 });
 

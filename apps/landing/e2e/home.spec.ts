@@ -1,31 +1,85 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Landing', () => {
-  test('announces it is under construction', async ({ page }) => {
-    await page.goto('/');
+const HOMES = [
+  {
+    path: '/',
+    lang: 'es',
+    badge: 'En construcción',
+    signUp: 'Crear cuenta',
+    signIn: 'Iniciar sesión',
+    other: { path: '/en', lang: 'en', name: 'English' },
+  },
+  {
+    path: '/en',
+    lang: 'en',
+    badge: 'Under construction',
+    signUp: 'Sign up',
+    signIn: 'Sign in',
+    other: { path: '/', lang: 'es', name: 'Español' },
+  },
+] as const;
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('chócala');
-    await expect(page.getByText('Under construction')).toBeVisible();
+for (const home of HOMES) {
+  test.describe(`Landing ${home.path}`, () => {
+    test('announces it is under construction, in its language', async ({ page }) => {
+      await page.goto(home.path);
+
+      await expect(page.locator('html')).toHaveAttribute('lang', home.lang);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('chócala');
+      await expect(page.getByText(home.badge)).toBeVisible();
+    });
+
+    test('links sign-in and sign-up to the BFF login, back to the app in this language', async ({
+      page,
+    }) => {
+      await page.goto(home.path);
+
+      const returnTo = `returnTo=${encodeURIComponent(`/?lang=${home.lang}`)}`;
+      await expect(page.getByRole('link', { name: home.signIn })).toHaveAttribute(
+        'href',
+        new RegExp(`/api/auth/login\\?${returnTo}$`)
+      );
+      await expect(page.getByRole('link', { name: home.signUp })).toHaveAttribute(
+        'href',
+        new RegExp(`/api/auth/login\\?screen=signup&${returnTo}$`)
+      );
+    });
+
+    test('links to the other language with a plain link', async ({ page }) => {
+      await page.goto(home.path);
+      const link = page.getByRole('link', { name: home.other.name });
+
+      await expect(link).toHaveAttribute('hreflang', home.other.lang);
+      await link.click();
+
+      await expect(page).toHaveURL(home.other.path);
+      await expect(page.locator('html')).toHaveAttribute('lang', home.other.lang);
+    });
+  });
+}
+
+test.describe('Landing', () => {
+  test('serves Spanish at the root whatever language the browser asks for', async ({ request }) => {
+    const response = await request.get('/', {
+      headers: { 'accept-language': 'en-US,en;q=0.9' },
+      maxRedirects: 0,
+    });
+
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain('<html lang="es"');
   });
 
-  test('links sign-in and sign-up to the BFF login on the subscriptions app', async ({ page }) => {
-    await page.goto('/');
-
-    await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
-      'href',
-      /\/api\/auth\/login$/
-    );
-    await expect(page.getByRole('link', { name: 'Sign up' })).toHaveAttribute(
-      'href',
-      /\/api\/auth\/login\?screen=signup$/
-    );
+  test('answers 404 to an unknown page in either language', async ({ request }) => {
+    for (const path of ['/no-existe', '/en/no-existe']) {
+      expect((await request.get(path)).status(), path).toBe(404);
+    }
   });
 
   test('stacks on mobile without horizontal scroll', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
 
-    await expect(page.getByRole('link', { name: 'Sign up' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Crear cuenta' })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth
     );

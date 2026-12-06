@@ -117,6 +117,18 @@ describe('WebStack (DEVELOPMENT)', () => {
     );
   });
 
+  it('keeps the DEV landing out of search engines, pointed at its own origin', () => {
+    expect(branchVariables(template, 'chocala-web-landing-development')).toEqual(
+      expect.arrayContaining([
+        { Name: 'NEXT_PUBLIC_SITE_URL', Value: 'https://dev.chocala.cloud' },
+        { Name: 'NEXT_PUBLIC_SEO_INDEXABLE', Value: 'false' },
+      ])
+    );
+    expect(branchVariables(template, 'chocala-web-subscriptions-development')).not.toContainEqual(
+      expect.objectContaining({ Name: 'NEXT_PUBLIC_SEO_INDEXABLE' })
+    );
+  });
+
   it('sets NEXT_PUBLIC_MOCK_MODE=false on both branches', () => {
     for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
       expect(branch.Properties.EnvironmentVariables).toContainEqual({
@@ -307,6 +319,16 @@ describe('WebStack (PRODUCTION)', () => {
     );
   });
 
+  // C1: a PROD build without the flag would answer Disallow: / and drop the site from Google
+  it('makes the PROD landing indexable under the apex', () => {
+    expect(branchVariables(template, 'chocala-web-landing-production')).toEqual(
+      expect.arrayContaining([
+        { Name: 'NEXT_PUBLIC_SITE_URL', Value: 'https://chocala.cloud' },
+        { Name: 'NEXT_PUBLIC_SEO_INDEXABLE', Value: 'true' },
+      ])
+    );
+  });
+
   it('publishes the app ids where deploy-prod.yml reads them', () => {
     for (const app of ['landing', 'subscriptions']) {
       template.hasResourceProperties('AWS::SSM::Parameter', {
@@ -315,7 +337,7 @@ describe('WebStack (PRODUCTION)', () => {
     }
   });
 
-  it('serves www and redirects it to the apex', () => {
+  it('serves www, and redirects it and the amplifyapp host to the apex', () => {
     template.hasResourceProperties('AWS::Amplify::Domain', {
       DomainName: 'chocala.cloud',
       SubDomainSettings: [
@@ -329,6 +351,11 @@ describe('WebStack (PRODUCTION)', () => {
     });
     expect(appByName(template, 'chocala-web-landing-production')?.Properties.CustomRules).toEqual([
       { Source: 'https://www.chocala.cloud', Target: 'https://chocala.cloud', Status: '301' },
+      {
+        Source: 'https://deploy-prod.d3al9ewlvvp7g.amplifyapp.com',
+        Target: 'https://chocala.cloud',
+        Status: '301',
+      },
     ]);
   });
 });
@@ -360,6 +387,16 @@ describe('custom domains disabled', () => {
     expect(value).toContain('DefaultDomain');
     expect(value).toContain('https://main.');
     expect(value).not.toContain('chocala.cloud');
+  });
+});
+
+describe('custom domains disabled in PROD', () => {
+  it('keeps the amplifyapp host serving: there is no apex to send it to', () => {
+    const template = synth(withDomain(environments.PRODUCTION, false));
+
+    expect(
+      appByName(template, 'chocala-web-landing-production')?.Properties.CustomRules
+    ).toBeUndefined();
   });
 });
 

@@ -3,19 +3,7 @@
 import { Box, Button, Field, Grid, Input, NativeSelect, Text, VStack } from '@repo/ui';
 import type { FormEvent, ReactNode } from 'react';
 import type { Country } from '@/adapter/inbound/ui/countries';
-
-const INDUSTRIES = [
-  { value: 'technology', label: 'Technology and software' },
-  { value: 'professional-services', label: 'Professional services' },
-  { value: 'finance', label: 'Finance and insurance' },
-  { value: 'healthcare', label: 'Healthcare' },
-  { value: 'retail', label: 'Retail and e-commerce' },
-  { value: 'manufacturing', label: 'Manufacturing' },
-  { value: 'education', label: 'Education' },
-  { value: 'hospitality', label: 'Hospitality and travel' },
-  { value: 'public-sector', label: 'Public sector and non-profit' },
-  { value: 'other', label: 'Other' },
-] as const;
+import { INDUSTRIES, type OrganizationFormTexts } from '@/i18n/dictionary';
 
 export interface Currency {
   code: string;
@@ -25,6 +13,7 @@ export interface Currency {
 export interface OrganizationFormProps {
   countries: Country[];
   currencies: Currency[];
+  texts: OrganizationFormTexts;
 }
 
 interface SectionProps {
@@ -125,7 +114,7 @@ function TextField({
 }
 
 // Visual only: creating the organization is wired with its API
-export function OrganizationForm({ countries, currencies }: OrganizationFormProps) {
+export function OrganizationForm({ countries, currencies, texts }: OrganizationFormProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
   }
@@ -134,9 +123,9 @@ export function OrganizationForm({ countries, currencies }: OrganizationFormProp
     <form onSubmit={handleSubmit} noValidate>
       <VStack alignItems="stretch" gap={8}>
         <VStack alignItems="stretch" gap={6}>
-          <Section title="Company">
+          <Section title={texts.company}>
             <TextField
-              label="Organization name"
+              label={texts.name}
               name="name"
               required
               placeholder="Acme Iberia S.L."
@@ -144,40 +133,40 @@ export function OrganizationForm({ countries, currencies }: OrganizationFormProp
               wide
             />
             <SelectField
-              label="Industry"
+              label={texts.industry}
               name="industry"
-              placeholder="Choose an industry"
-              options={INDUSTRIES}
+              placeholder={texts.industryPlaceholder}
+              options={INDUSTRIES.map((value) => ({ value, label: texts.industries[value] }))}
             />
             <SelectField
-              label="Currency"
+              label={texts.currency}
               name="currency"
               defaultValue="EUR"
-              helperText="Suggested from the address country."
+              helperText={texts.currencyHelper}
               options={currencies.map(({ code, name }) => ({
                 value: code,
                 label: `${code} · ${name}`,
               }))}
             />
             <TextField
-              label="Registration number"
+              label={texts.registrationNumber}
               name="registrationNumber"
               required
               placeholder="B12345678"
-              helperText="As it appears in the company registry."
+              helperText={texts.registrationNumberHelper}
             />
             <TextField
-              label="VAT number"
+              label={texts.vatNumber}
               name="vatNumber"
               required
               placeholder="ESB12345678"
-              helperText="Include the country prefix."
+              helperText={texts.vatNumberHelper}
             />
           </Section>
 
-          <Section title="Address" divided>
+          <Section title={texts.address} divided>
             <TextField
-              label="Street address"
+              label={texts.street}
               name="street"
               required
               placeholder="Carrer de Mallorca 123, 2º 1ª"
@@ -185,27 +174,27 @@ export function OrganizationForm({ countries, currencies }: OrganizationFormProp
               wide
             />
             <TextField
-              label="City"
+              label={texts.city}
               name="city"
               required
               placeholder="Barcelona"
               autoComplete="address-level2"
             />
             <TextField
-              label="State / Province"
+              label={texts.region}
               name="region"
               placeholder="Barcelona"
               autoComplete="address-level1"
             />
             <TextField
-              label="Postal code"
+              label={texts.postalCode}
               name="postalCode"
               required
               placeholder="08036"
               autoComplete="postal-code"
             />
             <SelectField
-              label="Country"
+              label={texts.country}
               name="country"
               defaultValue="ES"
               options={countries.map(({ code, name }) => ({ value: code, label: name }))}
@@ -215,10 +204,10 @@ export function OrganizationForm({ countries, currencies }: OrganizationFormProp
 
         <VStack alignItems="stretch" gap={4}>
           <Button type="submit" size="lg" w="full">
-            Create organization
+            {texts.submit}
           </Button>
           <Text textAlign="center" fontSize="sm" color="fg.muted">
-            You can change these details later in Settings.
+            {texts.footer}
           </Text>
         </VStack>
       </VStack>

@@ -7,7 +7,12 @@ vi.mock('@/adapter/outbound/mock/onboarding/mock-person-actions', () => ({
   createMockPerson: vi.fn(),
 }));
 
-const details: PersonDetails = { firstName: 'Ada', email: 'ada@example.com', nationality: 'GB' };
+const details: PersonDetails = {
+  firstName: 'Ada',
+  email: 'ada@example.com',
+  nationality: 'GB',
+  locale: 'es',
+};
 
 beforeEach(() => {
   vi.mocked(createMockPerson).mockReset();

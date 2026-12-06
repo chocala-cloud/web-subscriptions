@@ -9,7 +9,12 @@ const user: MockUser = {
   email: 'ada@example.com',
   person: null,
 };
-const person: PersonDetails = { firstName: 'Ada', email: 'ada@example.com', nationality: 'GB' };
+const person: PersonDetails = {
+  firstName: 'Ada',
+  email: 'ada@example.com',
+  nationality: 'GB',
+  locale: 'es',
+};
 
 const sessionIds = (...ids: string[]) => {
   const queue = [...ids];

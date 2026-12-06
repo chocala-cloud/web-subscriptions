@@ -5,10 +5,15 @@ import { empty, json, stubFetch } from './responses';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const details: PersonDetails = { firstName: 'Ada', email: 'ada@example.com', nationality: 'GB' };
+const details: PersonDetails = {
+  firstName: 'Ada',
+  email: 'ada@example.com',
+  nationality: 'GB',
+  locale: 'es',
+};
 
 describe('BffPersonClient', () => {
-  it('posts the details as JSON through the proxy', async () => {
+  it('posts the details, with the language, as JSON through the proxy', async () => {
     const fetchMock = stubFetch(json(201, {}));
 
     await expect(new BffPersonClient().create(details)).resolves.toBe('created');
