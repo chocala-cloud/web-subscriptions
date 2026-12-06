@@ -40,7 +40,8 @@ in its own account; development adds basic auth on both apps.
   the browser talks to one origin, the BFF's cookies land on `app.<zone>` and there is no CORS. Its
   server-side rendering calls the same API and adds the WAF's origin header, read from a secret through
   its compute role. Only production's landing lets search engines in; the subscriptions app tells them
-  to index nothing (`X-Robots-Tag`).
+  to index nothing (`X-Robots-Tag`). Production's landing also loads Microsoft Clarity, which sets
+  cookies only once the visitor accepts its banner (`/privacy` says what it collects).
 - **`ChocalaWebWaf`**, in `us-east-1`, associates the platform's web ACL with the subscriptions app.
   The landing stays out: it calls no API. It creates nothing while the platform's WAF is off, as it is
   today.
@@ -147,7 +148,8 @@ What a person sees today, from the mock mode on 2026-12-06:
 
 1. **Landing.** Spanish at `/` and English at `/en`, each page linking to its twin. _Sign up_ and
    _Sign in_ go to the subscriptions app's `/api/auth/login`, where the BFF starts Cognito's managed
-   login; in mock mode both go to `/mock/login`. Both carry the page's language.
+   login; in mock mode both go to `/mock/login`. Both carry the page's language. Every page links the
+   privacy policy at its foot.
 2. **Sign-in.** The app's middleware only checks that the session cookie exists; the BFF decides the
    rest. The app speaks the language the landing passed (`?lang=`, then kept in a cookie), else the
    browser's, else Spanish.
@@ -170,8 +172,8 @@ pnpm storybook        # the UI catalogue on :6006
 | ---------------- | ------------------------------------------- | ---------------------------------------------------------------------------- |
 | Unit, component  | Vitest and Testing Library                  | The use cases, the adapters and the components, next to their source         |
 | Integration      | Vitest, the real AWS SDK against a local fake | An adapter that talks to AWS, such as the origin-verify secret's reader     |
-| Architecture     | Vitest, rules over the source graph         | The app's layers import only what they may; the landing keeps one route tree per language and SEO on every page |
-| End to end       | Playwright                                  | The onboarding against a fake BFF, the whole flow against a mock build, and the landing's languages and SEO |
+| Architecture     | Vitest, rules over the source graph         | The app's layers import only what they may; the landing keeps one route tree per language, SEO on every page and Clarity behind one module |
+| End to end       | Playwright                                  | The onboarding against a fake BFF, the whole flow against a mock build, the landing's languages and SEO, and its consent banner against a build with Clarity |
 | Visual           | Storybook, with its accessibility addon     | Each UI component in isolation                                               |
 
 A new feature is a module in `packages/core/src/<module>` with its use-case tests, its adapters and

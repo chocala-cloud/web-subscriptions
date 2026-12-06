@@ -3,4 +3,4 @@ export const SITE_NAME = 'Chócala';
 export const SITE_ALTERNATE_NAME = 'Chocala';
 
 // Every page of the landing, by its slug; each exists in both languages
-export const SITE_PATHS = ['/'] as const;
+export const SITE_PATHS = ['/', '/privacy'] as const;

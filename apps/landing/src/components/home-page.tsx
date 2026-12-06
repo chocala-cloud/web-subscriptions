@@ -20,14 +20,7 @@ export function HomePage({ locale }: HomePageProps) {
   });
 
   return (
-    <Flex
-      as="main"
-      minH="100vh"
-      bg="bg.canvas"
-      align="center"
-      justify="center"
-      p={{ base: 4, md: 8 }}
-    >
+    <Flex as="main" flex="1" bg="bg.canvas" align="center" justify="center" p={{ base: 4, md: 8 }}>
       {locale === DEFAULT_LOCALE && <JsonLd data={homeStructuredData()} />}
       <Flex
         w="full"

@@ -93,6 +93,10 @@ jobs:
       - name: Build the mock app
         run: pnpm --filter @repo/subscriptions build:mock
 
+      # The clarity project of the landing E2E serves a build with a fake Clarity id (.next-clarity)
+      - name: Build the landing with Clarity
+        run: pnpm --filter @repo/landing build:clarity
+
       - name: Run E2E tests
         run: pnpm test:e2e
 

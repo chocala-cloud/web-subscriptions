@@ -7,6 +7,7 @@
     "dev": "next dev --turbopack --port 3000",
     "dev:remote": "NEXT_PUBLIC_MOCK_MODE=false NEXT_PUBLIC_SUBSCRIPTIONS_URL=https://localhost:3001 next dev --turbopack --port 3000",
     "build": "next build",
+    "build:clarity": "NEXT_PUBLIC_CLARITY_PROJECT_ID=e2eclarity NEXT_DIST_DIR=.next-clarity next build",
     "start": "next start --port 3000",
     "lint": "biome check .",
     "format": "biome format .",
@@ -18,11 +19,12 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report playwright-report",
-    "clean": "rm -rf .next .turbo node_modules coverage playwright-report test-results"
+    "clean": "rm -rf .next .next-clarity .turbo node_modules coverage playwright-report test-results"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.37.0",
     "@emotion/react": "^11.14.0",
+    "@microsoft/clarity": "1.0.2",
     "@repo/design-tokens": "workspace:*",
     "@repo/ui": "workspace:*",
     "@repo/utils": "workspace:*",

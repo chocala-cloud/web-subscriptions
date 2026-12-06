@@ -53,6 +53,11 @@ export type EnvironmentConfig = {
     indexable: boolean;
   };
 
+  analytics: {
+    // Microsoft Clarity on the landing, behind its consent banner; unset means no Clarity at all
+    clarityProjectId?: string;
+  };
+
   cookiePrefix: string;
   mockMode?: boolean;
 };
@@ -90,6 +95,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
       passwordParameter: '/avila-labs/development/web-subscriptions/basic-auth/password',
     },
     seo: { indexable: false },
+    analytics: {},
     cookiePrefix: 'avl-',
     mockMode: false,
   },
@@ -124,6 +130,7 @@ export const environments: Record<EnvironmentName, EnvironmentConfig> = {
       enabled: false,
     },
     seo: { indexable: true },
+    analytics: { clarityProjectId: 'zox0zz3ddt' },
     cookiePrefix: 'avl-',
   },
 };

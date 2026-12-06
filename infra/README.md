@@ -73,6 +73,7 @@ should answer `302` to `https://auth.dev.chocala.cloud/oauth2/authorize?...` wit
 | `domain.enabled` | `true` | Custom domains (below) |
 | `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env-slug>/web-subscriptions/basic-auth/username` and `…/password` |
 | `seo.indexable` | DEV `false`, PROD `true` | Sets `NEXT_PUBLIC_SEO_INDEXABLE` on the landing's branch: `robots.txt` allows crawling and the pages drop `noindex`. Off, the landing stays out of search engines. The branch also gets `NEXT_PUBLIC_SITE_URL` (the landing's URL), which canonical, `hreflang`, sitemap and Open Graph use |
+| `analytics.clarityProjectId` | DEV unset, PROD `zox0zz3ddt` | Sets `NEXT_PUBLIC_CLARITY_PROJECT_ID` on the landing's branch: the landing loads Microsoft Clarity, its consent banner and the _Cookie preferences_ link. Unset, none of them. Public (it is in Clarity's script URL), so it lives here and not in Parameter Store. Inlined at build: deploy, then rebuild the branch |
 | `mockMode` | DEV `false`, PROD unset | Sets `NEXT_PUBLIC_MOCK_MODE` on both branches; `true` turns the apps into the local mock (no `/api/*`, `/mock/login`), so it stays off in Amplify. Inlined at build: change it in `environments.ts`, deploy, then rebuild the branch (a value edited in the Amplify console is overwritten by the next `cdk deploy`) |
 
 ### Contract with other repos (SSM Parameter Store)
