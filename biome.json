@@ -175,6 +175,7 @@
       "!**/storybook-static",
       "!**/playwright-report",
       "!**/test-results",
+      "!.github/readme",
       "!**/next-env.d.ts",
       "!**/cdk.out"
     ]
