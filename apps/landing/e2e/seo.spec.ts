@@ -72,11 +72,12 @@ test.describe('Structured data', () => {
 });
 
 test.describe('Crawling', () => {
-  test('the sitemap lists both languages', async ({ request }) => {
+  test('the sitemap lists every page in both languages', async ({ request }) => {
     const body = await (await request.get('/sitemap.xml')).text();
 
-    expect(body).toMatch(/<loc>https?:\/\/[^<]+\/<\/loc>/);
-    expect(body).toMatch(/<loc>https?:\/\/[^<]+\/en<\/loc>/);
+    for (const path of ['/', '/en', '/privacy', '/en/privacy']) {
+      expect(body, path).toContain(`${path}</loc>`);
+    }
   });
 
   test('robots.txt and the robots meta follow the indexing flag', async ({ request, page }) => {

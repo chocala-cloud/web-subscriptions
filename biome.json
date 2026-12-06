@@ -169,6 +169,7 @@
       "!**/node_modules",
       "!**/.next",
       "!**/.next-mock",
+      "!**/.next-clarity",
       "!**/.turbo",
       "!**/build",
       "!**/coverage",

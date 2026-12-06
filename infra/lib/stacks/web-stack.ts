@@ -59,6 +59,12 @@ export class WebStack extends Stack {
       .addEnvironment('NEXT_PUBLIC_SUBSCRIPTIONS_URL', subscriptionUrl)
       .addEnvironment('NEXT_PUBLIC_SITE_URL', landingUrl)
       .addEnvironment('NEXT_PUBLIC_SEO_INDEXABLE', String(config.seo.indexable));
+    if (config.analytics.clarityProjectId !== undefined) {
+      this.landing.branch.addEnvironment(
+        'NEXT_PUBLIC_CLARITY_PROJECT_ID',
+        config.analytics.clarityProjectId
+      );
+    }
     this.subscriptions.branch
       .addEnvironment('NEXT_PUBLIC_LANDING_URL', landingUrl)
       .addEnvironment('COOKIE_PREFIX', config.cookiePrefix);

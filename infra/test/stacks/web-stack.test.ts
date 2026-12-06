@@ -129,6 +129,10 @@ describe('WebStack (DEVELOPMENT)', () => {
     );
   });
 
+  it('loads no Clarity in DEV', () => {
+    expect(JSON.stringify(template.toJSON())).not.toContain('NEXT_PUBLIC_CLARITY_PROJECT_ID');
+  });
+
   it('sets NEXT_PUBLIC_MOCK_MODE=false on both branches', () => {
     for (const branch of Object.values(template.findResources('AWS::Amplify::Branch'))) {
       expect(branch.Properties.EnvironmentVariables).toContainEqual({
@@ -326,6 +330,16 @@ describe('WebStack (PRODUCTION)', () => {
         { Name: 'NEXT_PUBLIC_SITE_URL', Value: 'https://chocala.cloud' },
         { Name: 'NEXT_PUBLIC_SEO_INDEXABLE', Value: 'true' },
       ])
+    );
+  });
+
+  it('measures the PROD landing with Clarity, and never the app', () => {
+    expect(branchVariables(template, 'chocala-web-landing-production')).toContainEqual({
+      Name: 'NEXT_PUBLIC_CLARITY_PROJECT_ID',
+      Value: 'zox0zz3ddt',
+    });
+    expect(branchVariables(template, 'chocala-web-subscriptions-production')).not.toContainEqual(
+      expect.objectContaining({ Name: 'NEXT_PUBLIC_CLARITY_PROJECT_ID' })
     );
   });
 

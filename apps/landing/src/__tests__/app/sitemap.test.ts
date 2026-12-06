@@ -8,6 +8,8 @@ describe('sitemap.xml', () => {
     expect(sitemap()).toEqual([
       { url: 'https://chocala.cloud/' },
       { url: 'https://chocala.cloud/en' },
+      { url: 'https://chocala.cloud/privacy' },
+      { url: 'https://chocala.cloud/en/privacy' },
     ]);
   });
 });

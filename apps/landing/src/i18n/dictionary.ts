@@ -1,3 +1,10 @@
+import type { ClarityCookie } from '@/lib/privacy';
+
+export interface PrivacySection {
+  heading: string;
+  paragraphs: readonly string[];
+}
+
 export interface SampleKudo {
   from: string;
   to: string;
@@ -26,4 +33,38 @@ export interface Dictionary {
     signIn: string;
   };
   sampleKudos: readonly SampleKudo[];
+  footer: {
+    privacy: string;
+    cookiePreferences: string;
+  };
+  // The banner is a client component: these reach it as props, never through the dictionary
+  consent: {
+    label: string;
+    message: string;
+    accept: string;
+    reject: string;
+    privacy: string;
+  };
+  privacy: {
+    title: string;
+    description: string;
+    updated: string;
+    controller: {
+      heading: string;
+      body: (name: string) => string;
+      contact: string;
+    };
+    sections: readonly PrivacySection[];
+    microsoftPrivacy: string;
+    cookies: {
+      heading: string;
+      intro: string;
+      firstParty: string;
+      thirdParty: string;
+      purposes: Record<ClarityCookie, string>;
+      storage: string;
+    };
+    choice: PrivacySection;
+    rights: PrivacySection;
+  };
 }

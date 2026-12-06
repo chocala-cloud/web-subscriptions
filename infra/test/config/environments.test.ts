@@ -7,6 +7,12 @@ describe('environments', () => {
     expect(environments.PRODUCTION.seo.indexable).toBe(true);
   });
 
+  // DEV and local stay out of Clarity: test visits would mix with real ones
+  it('measures the PROD landing with Clarity only', () => {
+    expect(environments.PRODUCTION.analytics.clarityProjectId).toMatch(/^[a-z0-9]+$/);
+    expect(environments.DEVELOPMENT.analytics.clarityProjectId).toBeUndefined();
+  });
+
   // C2: the PROD landing's amplifyapp host served the site as a duplicate of the apex
   it('names the PROD landing amplifyapp host of its own branch, and none in DEV', () => {
     const { amplify, domain } = environments.PRODUCTION;
