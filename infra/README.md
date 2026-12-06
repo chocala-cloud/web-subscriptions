@@ -21,7 +21,7 @@ Per AWS account:
 | Stack | Region | Contents |
 |---|---|---|
 | `ChocalaWeb-<slug>` | eu-west-1 | Amplify apps `chocala-web-landing-<slug>` and `chocala-web-subscriptions-<slug>` (DEV: `main`, auto-build ON; PROD: `deploy-prod`, auto-build OFF), custom domains, `/api/*` proxy |
-| `ChocalaWebWaf-<slug>` | us-east-1 | WAF association for both Amplify apps, created only while cdk-platform-infra publishes a web ACL ARN (condition `WebAclPublished`: the parameter is `none` while the platform's WAF is off). Amplify only accepts CloudFront-scope web ACLs, which live in us-east-1 |
+| `ChocalaWebWaf-<slug>` | us-east-1 | WAF association for the subscriptions app (not the landing), created only while cdk-platform-infra publishes a web ACL ARN (condition `WebAclPublished`: the parameter is `none` while the platform's WAF is off). Amplify only accepts CloudFront-scope web ACLs, which live in us-east-1 |
 
 Config per environment: `infra/lib/config/environments.ts` (accounts, region, branch, flags, SSM paths).
 Environments are `DEVELOPMENT` and `PRODUCTION` (also the Amplify branch stage); `getEnvironmentSlug()`
@@ -33,7 +33,9 @@ The CDK scripts and workflows select stacks with `'ChocalaWeb*-<slug>'`, which i
 It reads the app ARNs through weak cross-region references (`Fn::GetStackOutput` of the
 `Publish*` outputs of `ChocalaWeb-<slug>`). The platform's WAF is the only switch: turning it on or
 off needs a `cdk deploy` here, with no code change (the CLI never skips a stack whose parameters
-come from SSM).
+come from SSM). The stack attaches one app on purpose: Amplify throttles a second association for
+minutes ("Rate exceeded"), so attaching both apps failed and rolled back (AVL-53). The landing
+serves marketing pages and calls no API, so it stays out of the WAF.
 
 ### Code
 

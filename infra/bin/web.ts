@@ -19,9 +19,9 @@ for (const config of Object.values(environments)) {
     config,
     env: { account: config.account, region: 'us-east-1' },
     crossRegionReferences: true,
-    amplifyAppArns: {
-      [webStack.landing.appName]: webStack.landing.amplifyApp.arn,
-      [webStack.subscriptions.appName]: webStack.subscriptions.amplifyApp.arn,
+    amplifyApp: {
+      name: webStack.subscriptions.appName,
+      arn: webStack.subscriptions.amplifyApp.arn,
     },
     description: `${config.name} WAF association (${config.env})`,
     terminationProtection: config.env === 'PRODUCTION',

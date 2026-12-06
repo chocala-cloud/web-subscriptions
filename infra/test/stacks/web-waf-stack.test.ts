@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Match, Template } from 'aws-cdk-lib/assertions';
-import { App } from 'aws-cdk-lib/core';
+import { App, type CfnElement } from 'aws-cdk-lib/core';
 import { describe, expect, it } from 'vitest';
 import { type EnvironmentConfig, environments } from '../../lib/config/environments';
 import { WebStack } from '../../lib/stacks/web-stack';
@@ -11,23 +11,22 @@ const { context: cdkContext } = JSON.parse(
   readFileSync(new URL('../../cdk.json', import.meta.url), 'utf8')
 ) as { context: Record<string, unknown> };
 
-const synthWaf = (config: EnvironmentConfig, amplifyAppArns: Record<string, string>) => {
+const synthWaf = (config: EnvironmentConfig, amplifyApp: { name: string; arn: string }) => {
   const stack = new WebWafStack(new App(), 'TestWaf', {
     config,
     env: { account: config.account, region: 'us-east-1' },
-    amplifyAppArns,
+    amplifyApp,
   });
   return { stack, template: Template.fromStack(stack) };
 };
 
-const LANDING_ARN = 'arn:aws:amplify:eu-west-1:792289066708:apps/landing123';
 const SUBSCRIPTIONS_ARN = 'arn:aws:amplify:eu-west-1:792289066708:apps/subscriptions123';
 
 describe('WebWafStack', () => {
   const config = environments.PRODUCTION;
   const { stack, template } = synthWaf(config, {
-    'chocala-web-landing-production': LANDING_ARN,
-    'chocala-web-subscriptions-production': SUBSCRIPTIONS_ARN,
+    name: 'chocala-web-subscriptions-production',
+    arn: SUBSCRIPTIONS_ARN,
   });
   const aclArn = {
     Ref: Object.entries(template.toJSON().Parameters as Record<string, { Default?: string }>).find(
@@ -46,15 +45,12 @@ describe('WebWafStack', () => {
     });
   });
 
-  it('associates the platform web ACL, read from SSM at deploy time, with every app', () => {
-    template.resourceCountIs('AWS::WAFv2::WebACLAssociation', 2);
-
-    for (const resourceArn of [LANDING_ARN, SUBSCRIPTIONS_ARN]) {
-      template.hasResource('AWS::WAFv2::WebACLAssociation', {
-        Condition: 'WebAclPublished',
-        Properties: { ResourceArn: resourceArn, WebACLArn: aclArn },
-      });
-    }
+  it('associates the platform web ACL, read from SSM at deploy time, with its one app', () => {
+    template.resourceCountIs('AWS::WAFv2::WebACLAssociation', 1);
+    template.hasResource('AWS::WAFv2::WebACLAssociation', {
+      Condition: 'WebAclPublished',
+      Properties: { ResourceArn: SUBSCRIPTIONS_ARN, WebACLArn: aclArn },
+    });
   });
 
   it('owns no web ACL or rules (cdk-platform-infra does)', () => {
@@ -73,7 +69,7 @@ describe('WebWafStack', () => {
 });
 
 describe('WebWafStack wired to WebStack across regions', () => {
-  it('reads the app ARNs from the eu-west-1 stack outputs, as the CLI synthesises it', () => {
+  it('attaches only the subscriptions app, read from the eu-west-1 stack outputs', () => {
     const config = environments.PRODUCTION;
     const app = new App({ context: cdkContext });
     const web = new WebStack(app, 'TestWeb', {
@@ -86,18 +82,20 @@ describe('WebWafStack wired to WebStack across regions', () => {
       config,
       env: { account: config.account, region: 'us-east-1' },
       crossRegionReferences: true,
-      amplifyAppArns: {
-        [web.landing.appName]: web.landing.amplifyApp.arn,
-        [web.subscriptions.appName]: web.subscriptions.amplifyApp.arn,
-      },
+      amplifyApp: { name: web.subscriptions.appName, arn: web.subscriptions.amplifyApp.arn },
     });
     const template = Template.fromStack(waf);
-    const published = Object.keys(Template.fromStack(web).findOutputs('*')).filter((id) =>
-      id.startsWith('PublishOutput')
+    const published = Template.fromStack(web).findOutputs('*') as Record<
+      string,
+      { Value: unknown }
+    >;
+    const publishedIds = Object.keys(published).filter((id) => id.startsWith('PublishOutput'));
+    const subscriptionsApp = web.getLogicalId(
+      web.subscriptions.amplifyApp.node.defaultChild as CfnElement
     );
 
-    template.resourceCountIs('AWS::WAFv2::WebACLAssociation', 2);
-    template.allResourcesProperties('AWS::WAFv2::WebACLAssociation', {
+    template.resourceCountIs('AWS::WAFv2::WebACLAssociation', 1);
+    template.hasResourceProperties('AWS::WAFv2::WebACLAssociation', {
       ResourceArn: {
         'Fn::GetStackOutput': {
           StackName: 'TestWeb',
@@ -107,9 +105,11 @@ describe('WebWafStack wired to WebStack across regions', () => {
       },
     });
     template.resourceCountIs('Custom::CrossRegionExportReader', 0);
-    expect(published).toHaveLength(2);
-    expect(Object.keys(template.findResources('AWS::WAFv2::WebACLAssociation')).sort()).toEqual([
-      expect.stringMatching(/^chocalaweblandingproductionWebAcl/),
+    expect(publishedIds).toHaveLength(1);
+    expect(published[publishedIds[0] ?? '']?.Value).toEqual({
+      'Fn::GetAtt': [subscriptionsApp, 'Arn'],
+    });
+    expect(Object.keys(template.findResources('AWS::WAFv2::WebACLAssociation'))).toEqual([
       expect.stringMatching(/^chocalawebsubscriptionsproductionWebAcl/),
     ]);
   });
