@@ -69,16 +69,17 @@ repository's
 
 ## Costs
 
-Measured in AWS Cost Explorer for November 2026, in US dollars before tax:
+Measured in AWS Cost Explorer for November 2026, in US dollars, per environment:
 
-| What this repository uses                   | Development | Production |
-| ------------------------------------------- | ----------: | ---------: |
-| Amplify Hosting: builds, hosting and SSR    |        0.23 |       0.45 |
-| Secrets Manager: the GitHub token           |        0.40 |       0.40 |
-| **This repository**                         |    **0.63** |   **0.85** |
+| Service and resource                                 | Development | Production |
+| ---------------------------------------------------- | ----------: | ---------: |
+| Amplify Hosting: builds, hosting and SSR             |        0.23 |       0.45 |
+| Secrets Manager: the GitHub token Amplify uses       |        0.40 |       0.40 |
+| **This repository**                                  |    **0.63** |   **0.85** |
+| The whole account, every repository and tax included |        4.56 |       4.49 |
 
-The whole account, every repository and tax included, cost 4.56 in development and 4.49 in production.
-The split is by service: the `Project` tag on every stack is not yet a cost allocation tag.
+The split is by service, because the `Project` tag on every stack is not yet a cost allocation tag, so
+Cost Explorer cannot group by repository. Every figure but the last row is before tax.
 
 ## Getting started
 
