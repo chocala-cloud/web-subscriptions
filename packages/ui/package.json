@@ -5,6 +5,7 @@
   "description": "Chakra UI component library with design tokens",
   "exports": {
     ".": "./src/index.ts",
+    "./brand": "./src/brand.ts",
     "./theme": "./src/theme.ts"
   },
   "scripts": {

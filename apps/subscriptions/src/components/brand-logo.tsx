@@ -1,10 +1,12 @@
-import { Text } from '@repo/ui';
+import { BrandMark, HStack, Text } from '@repo/ui';
 
-// TODO: replace with the final brand assets
 export function BrandLogo() {
   return (
-    <Text fontWeight="bold" fontSize="lg" letterSpacing="tight" color="secondary.fg">
-      chócala
-    </Text>
+    <HStack gap={2} color="secondary.fg">
+      <BrandMark size={28} />
+      <Text fontWeight="bold" fontSize="lg" letterSpacing="tight">
+        chócala
+      </Text>
+    </HStack>
   );
 }
