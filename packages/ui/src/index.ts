@@ -40,7 +40,12 @@ export {
 } from './components/card';
 export { ColorModeToggle, type ColorModeToggleProps } from './components/color-mode-toggle';
 export { Header, type HeaderProps } from './components/header';
-export { CheckIcon, type CheckIconProps } from './components/icons';
+export {
+  BrandMark,
+  type BrandMarkProps,
+  CheckIcon,
+  type CheckIconProps,
+} from './components/icons';
 export { Input, type InputProps } from './components/input';
 export {
   HStack,

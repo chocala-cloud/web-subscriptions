@@ -8,6 +8,7 @@ Component library on **Chakra UI v3**, themed from `@repo/design-tokens`.
 |---|---|---|
 | `@repo/ui` | Components, providers, toast helpers, re-exported Chakra primitives | Client module (`'use client'` at the top of `src/index.ts`) - safe to render from Server Components |
 | `@repo/ui/theme` | `theme`, `themeConfig`, tenant helpers | Server-safe (no React) |
+| `@repo/ui/brand` | `BrandIcon` (favicon markup for `next/og`), `BRAND_COLORS` (from the tokens), the mark's SVG paths | Server-safe (no `'use client'`): import it from `icon.tsx` / `opengraph-image.tsx` |
 
 ## Setup in a Next.js app
 
@@ -42,6 +43,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 | `Header` | Fixed top bar: `logo` (required) + `actions` |
 | `PageContainer`, `Section`, `VStack`, `HStack`, `ResponsiveGrid` | Layout primitives |
 | `ScrollableBox` | Box with themed scrollbar |
+| `BrandMark` | The high-five logo; `size` is its height, colour from `currentColor` |
 | `Tooltip`, `ColorModeToggle`, `CheckIcon` | Utilities |
 | `useColorMode`, `useColorModeValue` | Read or toggle the color mode from any client component |
 | `showSuccessToast`, `showErrorToast`, ... | Toasts (rendered by `UIProvider`) |

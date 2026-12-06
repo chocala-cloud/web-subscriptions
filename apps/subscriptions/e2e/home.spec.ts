@@ -64,6 +64,15 @@ test.describe('Subscriptions', () => {
     await expect(page.getByRole('heading', { name: 'Signed out' })).toBeVisible();
   });
 
+  test('serves the favicons without a session', async ({ request }) => {
+    for (const path of ['/icon', '/apple-icon']) {
+      const response = await request.get(path, { maxRedirects: 0 });
+
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()['content-type'], path).toBe('image/png');
+    }
+  });
+
   test('leaves /api/* to the Amplify proxy', async ({ request }) => {
     const response = await request.get('/api/auth/login', { maxRedirects: 0 });
 
