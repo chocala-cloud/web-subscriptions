@@ -27,7 +27,7 @@ Next.js 15.5 App Router (pinned: Amplify Hosting supports up to 15) + React 19 +
 ## Infrastructure (`infra/`)
 
 - AWS CDK v2 in TypeScript, run with `tsx`. One `WebStack` per account; all account-specific values in `infra/lib/config/environments.ts`.
-- This repo owns no Cognito resources. Optional features are behind flags in `environments.ts`: `domain.enabled`, `basicAuth.enabled` (DEV branches behind username/password), `webApi.enabled` (subscriptions `/api/<*>` rewrite to the cdk-bff-subscriptions `api-url` read from SSM, plus `WEB_API_URL`). The WAF association (`ChocalaWebWaf-<slug>`, us-east-1) follows cdk-platform-infra: created only while it publishes a web ACL ARN instead of `none`.
+- This repo owns no Cognito resources. Optional features are behind flags in `environments.ts`: `domain.enabled`, `basicAuth.enabled` (DEV branches behind username/password), `webApi.enabled` (subscriptions `/api/<*>` rewrite to the cdk-bff-subscriptions `api-url` read from SSM, plus `WEB_API_URL`). The WAF association (`ChocalaWebWaf-<slug>`, us-east-1, subscriptions app only) follows cdk-platform-infra: created only while it publishes a web ACL ARN instead of `none`.
 - Cross-repo contracts go through SSM Parameter Store (never CloudFormation exports).
 - Naming: SSM `/avila-labs/<env-slug>/<producer-repo>/<service-or-area>/<name>` (exact name of the repo that writes it), secrets `avila-labs/<env|technology>/<name>`.
 - Custom domains (`chocala.cloud`, `dev.chocala.cloud`) are behind `domain.enabled` per environment; hosted zones and Cognito `auth.*` belong to cdk-platform-infra.

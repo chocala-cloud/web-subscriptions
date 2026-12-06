@@ -41,8 +41,9 @@ in its own account; development adds basic auth on both apps.
   server-side rendering calls the same API and adds the WAF's origin header, read from a secret through
   its compute role. Only production's landing lets search engines in; the subscriptions app tells them
   to index nothing (`X-Robots-Tag`).
-- **`ChocalaWebWaf`**, in `us-east-1`, associates the platform's web ACL with both apps. It creates
-  nothing while the platform's WAF is off, as it is today.
+- **`ChocalaWebWaf`**, in `us-east-1`, associates the platform's web ACL with the subscriptions app.
+  The landing stays out: it calls no API. It creates nothing while the platform's WAF is off, as it is
+  today.
 - **Builds.** In development, Amplify builds `main` on every merge; in production, the release workflow
   moves the `deploy-prod` branch and starts the build.
 
