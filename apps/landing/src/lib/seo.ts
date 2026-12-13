@@ -1,5 +1,6 @@
+import { BRAND_COLORS } from '@repo/ui/brand';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@repo/utils';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { getDictionary } from '@/i18n/dictionaries';
 import { localePath } from '@/i18n/locale-path';
 import { env } from './env';
@@ -10,6 +11,8 @@ interface PageSeo {
   title?: string;
   description?: string;
 }
+
+export const SITE_VIEWPORT: Viewport = { themeColor: BRAND_COLORS.canvas };
 
 // What every page of a language shares; metadataBase turns the pages' paths into absolute URLs
 export function siteMetadata(locale: Locale): Metadata {

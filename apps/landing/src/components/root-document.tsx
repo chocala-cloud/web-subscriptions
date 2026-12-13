@@ -1,3 +1,7 @@
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
 import { AnalyticsConsent } from '@repo/analytics';
 import { Flex } from '@repo/ui';
 import type { Locale } from '@repo/utils';

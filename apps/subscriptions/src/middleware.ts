@@ -38,6 +38,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   // /api/* never reaches Next in Amplify (proxied to the BFF); /mock/* is the mock login itself;
-  // /icon and /apple-icon are the generated favicons, which the login page needs too
+  // /icon, /icon1, /icons/* and /apple-icon are the generated icons, which the login page needs too
   matcher: ['/((?!api/|mock/|_next/static|_next/image|favicon.ico|icon|apple-icon|.*\\..*).*)'],
 };
