@@ -1,4 +1,4 @@
-import { Box, Text, VStack } from '@repo/ui';
+import { Box, BrandMark, HStack, Text, VStack } from '@repo/ui';
 import type { SampleKudo } from '@/i18n/dictionary';
 
 const PALETTES = ['accent', 'primary', 'secondary'] as const;
@@ -41,9 +41,10 @@ export function KudosPreview({ kudos }: KudosPreviewProps) {
           <Text mt={2} fontSize="sm" color="fg.default">
             {kudo.message}
           </Text>
-          <Text mt={3} fontSize="xs" color="fg.muted">
-            🙌 chócala
-          </Text>
+          <HStack mt={3} gap={1.5} color="fg.muted">
+            <BrandMark size={12} />
+            <Text fontSize="xs">chócala</Text>
+          </HStack>
         </Box>
       ))}
     </VStack>

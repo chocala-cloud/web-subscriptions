@@ -1,5 +1,6 @@
+import { BRAND_COLORS } from '@repo/ui/brand';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { pageMetadata, siteMetadata } from '@/lib/seo';
+import { pageMetadata, SITE_VIEWPORT, siteMetadata } from '@/lib/seo';
 import { resetTestEnv, testEnv } from '../env';
 
 vi.mock('@/lib/env', async () => ({ env: (await import('../env')).testEnv }));
@@ -82,5 +83,11 @@ describe('pageMetadata', () => {
 
   it('leaves the title to the layout when the page has none', () => {
     expect(pageMetadata('en', { path: '/' })).not.toHaveProperty('title');
+  });
+});
+
+describe('SITE_VIEWPORT', () => {
+  it('tints the browser bar with the canvas colour', () => {
+    expect(SITE_VIEWPORT).toEqual({ themeColor: BRAND_COLORS.canvas });
   });
 });

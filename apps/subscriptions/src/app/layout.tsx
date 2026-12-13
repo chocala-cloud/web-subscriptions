@@ -1,5 +1,10 @@
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
 import { AnalyticsConsent } from '@repo/analytics';
-import type { Metadata } from 'next';
+import { BRAND_COLORS } from '@repo/ui/brand';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { resolveLocale } from '@/adapter/inbound/next/resolve-locale';
 import { landingPrivacyUrl } from '@/adapter/inbound/paths';
@@ -7,6 +12,8 @@ import { env } from '@/config/env';
 import { publicEnv } from '@/config/public-env';
 import { getDictionary } from '@/i18n/dictionaries';
 import { Providers } from './providers';
+
+export const viewport: Viewport = { themeColor: BRAND_COLORS.canvas };
 
 export async function generateMetadata(): Promise<Metadata> {
   const { meta } = getDictionary(await resolveLocale());

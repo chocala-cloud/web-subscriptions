@@ -10,6 +10,21 @@ Component library on **Chakra UI v3**, themed from `@repo/design-tokens`.
 | `@repo/ui/theme` | `theme`, `themeConfig`, tenant helpers | Server-safe (no React) |
 | `@repo/ui/brand` | `BrandIcon` (favicon markup for `next/og`), `BRAND_COLORS` (from the tokens), the mark's SVG paths | Server-safe (no `'use client'`): import it from `icon.tsx` / `opengraph-image.tsx` |
 
+## Brand assets
+
+The mark has three cuts. `BRAND_MARK` is the one in the UI (header, kudo signature). `BRAND_MARK_BOLD` is used for the app icons and the Open Graph image. `BRAND_MARK_SMALL` keeps the two hands, drops the sparks and thickens the strokes, so the mark still reads at 16 to 32 px.
+
+Each app builds its icons from `BrandIcon`:
+
+| File | What it serves |
+|---|---|
+| `app/favicon.ico` | 16, 32 and 48 px for crawlers and old browsers. A static file: rebuild it if the mark changes |
+| `app/icon.tsx` | `/icon/small` (32 px, small cut) for the tab and `/icon/large` (96 px) for Google |
+| `app/apple-icon.tsx` | 180 px square: iOS rounds the corners itself |
+| `app/icons/[name]/route.tsx` + `app/manifest.ts` | 192 and 512 px, plus a maskable 512 px with the mark inside Android's safe zone |
+
+Inter is self-hosted through `@fontsource/inter` in each app's root layout, so the `chócala` wordmark looks the same on every system. The landing's Open Graph image reads a `.woff` copy from `apps/landing/assets/fonts`, because `next/og` can't read `.woff2`.
+
 ## Setup in a Next.js app
 
 ```tsx
