@@ -19,9 +19,12 @@ Each app builds its icons from `BrandIcon`:
 | File | What it serves |
 |---|---|
 | `app/favicon.ico` | 16, 32 and 48 px for crawlers and old browsers. A static file: rebuild it if the mark changes |
-| `app/icon.tsx` | `/icon/small` (32 px, small cut) for the tab and `/icon/large` (96 px) for Google |
+| `app/icon.tsx` | `/icon`, 96 px, for Google (a square larger than 48 px) |
+| `app/icon1.tsx` | `/icon1`, 32 px in the small cut, for the browser tab |
 | `app/apple-icon.tsx` | 180 px square: iOS rounds the corners itself |
-| `app/icons/[name]/route.tsx` + `app/manifest.ts` | 192 and 512 px, plus a maskable 512 px with the mark inside Android's safe zone |
+| `app/icons/[name]/route.tsx` + `app/manifest.ts` | `INSTALL_ICONS`: 192 and 512 px, plus a maskable 512 px with the mark inside Android's safe zone |
+
+Every icon is rendered at build time. That is why the tab icon is a second numbered file: with `generateImageMetadata`, Next 15 renders `/icon/<id>` on every request.
 
 Inter is self-hosted through `@fontsource/inter` in each app's root layout, so the `chócala` wordmark looks the same on every system. The landing's Open Graph image reads a `.woff` copy from `apps/landing/assets/fonts`, because `next/og` can't read `.woff2`.
 

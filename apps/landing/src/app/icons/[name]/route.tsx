@@ -1,7 +1,6 @@
-import { BrandIcon } from '@repo/ui/brand';
+import { BrandIcon, INSTALL_ICONS } from '@repo/ui/brand';
 import { notFound } from 'next/navigation';
 import { ImageResponse } from 'next/og';
-import { INSTALL_ICONS } from '@/lib/app-icons';
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;

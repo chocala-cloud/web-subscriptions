@@ -1,8 +1,7 @@
-import { BRAND_COLORS } from '@repo/ui/brand';
+import { BRAND_COLORS, manifestIcons } from '@repo/ui/brand';
 import { DEFAULT_LOCALE } from '@repo/utils';
 import type { MetadataRoute } from 'next';
 import { getDictionary } from '@/i18n/dictionaries';
-import { manifestIcons } from '@/lib/app-icons';
 import { SITE_NAME } from '@/lib/site';
 
 export default function manifest(): MetadataRoute.Manifest {

@@ -1,4 +1,5 @@
 // Server-safe entry (no 'use client'): brand art for next/og images in Server Components
+export { INSTALL_ICONS, type InstallIcon, manifestIcons } from './brand/app-icons';
 export {
   BRAND_COLORS,
   BrandIcon,
