@@ -39,12 +39,32 @@ for (const { path, lang, ogLocale } of [
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
     });
 
-    test('has a favicon and an apple icon', async ({ page, request }) => {
+    test('has favicons, the small cut for the tab and an apple icon', async ({ page, request }) => {
       await page.goto(path);
+      const icons = page.locator('link[rel="icon"], link[rel="apple-touch-icon"]');
 
-      for (const rel of ['icon', 'apple-touch-icon']) {
-        const href = await page.locator(`link[rel="${rel}"]`).getAttribute('href');
-        expect((await request.get(href ?? '')).headers()['content-type'], rel).toBe('image/png');
+      await expect(page.locator('link[rel="icon"][sizes="32x32"][type="image/png"]')).toHaveCount(
+        1
+      );
+      for (const href of await icons.evaluateAll((links) =>
+        links.map((link) => link.getAttribute('href') ?? '')
+      )) {
+        expect((await request.get(href)).headers()['content-type'], href).toMatch(
+          /^image\/(png|x-icon)$/
+        );
+      }
+    });
+
+    test('links a manifest whose icons load', async ({ page, request }) => {
+      await page.goto(path);
+      const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+      const { icons } = (await (await request.get(href ?? '')).json()) as {
+        icons: { src: string }[];
+      };
+
+      expect(icons.length).toBeGreaterThan(0);
+      for (const { src } of icons) {
+        expect((await request.get(src)).headers()['content-type'], src).toBe('image/png');
       }
     });
   });
