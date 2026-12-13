@@ -43,18 +43,6 @@ export const es: Dictionary = {
       message: 'Gracias por desbloquearnos a todos.',
     },
   ],
-  footer: {
-    privacy: 'Política de privacidad',
-    cookiePreferences: 'Preferencias de cookies',
-  },
-  consent: {
-    label: 'Preferencias de cookies',
-    message:
-      'Usamos Microsoft Clarity para entender cómo se usa este sitio. Con tu permiso usa cookies; sin él, mide sin cookies.',
-    accept: 'Aceptar',
-    reject: 'Rechazar',
-    privacy: 'Política de privacidad',
-  },
   privacy: {
     title: 'Política de privacidad',
     description:
@@ -107,7 +95,7 @@ export const es: Dictionary = {
         SM: 'Sincroniza el identificador MUID entre los dominios de Microsoft.',
       },
       storage:
-        'Además, tu elección se guarda en tu navegador (localStorage, clave avl-consent) durante 9 meses, para no volver a preguntarte en cada visita. No es una cookie y no se envía a ningún servidor.',
+        'Además, tu elección se guarda durante 9 meses en la cookie avl-consent, de chocala.cloud y sus subdominios, para no volver a preguntarte en cada visita ni al pasar a la app. Solo guarda la elección y su fecha.',
     },
     choice: {
       heading: 'Cómo cambiar tu elección',

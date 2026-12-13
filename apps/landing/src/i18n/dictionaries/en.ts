@@ -37,18 +37,6 @@ export const en: Dictionary = {
     },
     { from: 'Leo', to: 'Sofía', value: 'Teamwork', message: 'Thanks for unblocking all of us.' },
   ],
-  footer: {
-    privacy: 'Privacy policy',
-    cookiePreferences: 'Cookie preferences',
-  },
-  consent: {
-    label: 'Cookie preferences',
-    message:
-      'We use Microsoft Clarity to understand how this site is used. With your permission it uses cookies; without it, it measures without cookies.',
-    accept: 'Accept',
-    reject: 'Reject',
-    privacy: 'Privacy policy',
-  },
   privacy: {
     title: 'Privacy policy',
     description:
@@ -101,7 +89,7 @@ export const en: Dictionary = {
         SM: 'Keeps the MUID identifier in step across Microsoft domains.',
       },
       storage:
-        'Your choice is also kept in your browser (localStorage, key avl-consent) for 9 months, so we do not ask on every visit. It is not a cookie and is never sent to a server.',
+        'Your choice is also kept for 9 months in the avl-consent cookie, for chocala.cloud and its subdomains, so we do not ask on every visit or when you move to the app. It only holds the choice and its date.',
     },
     choice: {
       heading: 'How to change your choice',

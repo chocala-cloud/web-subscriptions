@@ -33,19 +33,8 @@ export interface Dictionary {
     signIn: string;
   };
   sampleKudos: readonly SampleKudo[];
-  footer: {
-    privacy: string;
-    cookiePreferences: string;
-  };
-  // The banner is a client component: these reach it as props, never through the dictionary
-  consent: {
-    label: string;
-    message: string;
-    accept: string;
-    reject: string;
-    privacy: string;
-  };
   privacy: {
+    // Equal to ANALYTICS_TEXTS' privacyPolicy, the name the banner and both footers use
     title: string;
     description: string;
     updated: string;

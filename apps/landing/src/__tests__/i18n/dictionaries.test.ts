@@ -1,3 +1,4 @@
+import { ANALYTICS_TEXTS } from '@repo/analytics';
 import { LOCALES } from '@repo/utils';
 import { describe, expect, it } from 'vitest';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -42,12 +43,8 @@ describe('privacy texts', () => {
     });
   });
 
-  it.each(LOCALES)('call the policy by one name in the footer and the banner (%s)', (locale) => {
-    const { footer, consent, privacy } = getDictionary(locale);
-
-    expect(footer.privacy).toBe(privacy.title);
-    expect(consent.privacy).toBe(privacy.title);
-    expect(footer.cookiePreferences).toBe(consent.label);
+  it.each(LOCALES)('call the policy by the name the banner and the footers use (%s)', (locale) => {
+    expect(getDictionary(locale).privacy.title).toBe(ANALYTICS_TEXTS[locale].privacyPolicy);
   });
 
   it.each(LOCALES)('name the controller and explain every Clarity cookie (%s)', (locale) => {
@@ -57,9 +54,5 @@ describe('privacy texts', () => {
     for (const { name } of CLARITY_COOKIES) {
       expect(privacy.cookies.purposes[name], name).not.toBe('');
     }
-  });
-
-  it.each(LOCALES)('name Clarity in the banner, so the choice is informed (%s)', (locale) => {
-    expect(getDictionary(locale).consent.message).toContain('Microsoft Clarity');
   });
 });

@@ -193,6 +193,16 @@ describe('WebStack (DEVELOPMENT)', () => {
     });
   });
 
+  // C1 of AVL-57: a wrong Domain makes the browser drop the consent cookie without a word
+  it('shares the consent cookie across the DEV zone, in both apps', () => {
+    for (const app of ['landing', 'subscriptions']) {
+      expect(branchVariables(template, `chocala-web-${app}-development`), app).toContainEqual({
+        Name: 'NEXT_PUBLIC_CONSENT_COOKIE_DOMAIN',
+        Value: 'dev.chocala.cloud',
+      });
+    }
+  });
+
   it('leaves the certificate to Amplify and adds no www redirect', () => {
     for (const domain of Object.values(template.findResources('AWS::Amplify::Domain'))) {
       expect(domain.Properties.CertificateSettings).toBeUndefined();
@@ -343,6 +353,15 @@ describe('WebStack (PRODUCTION)', () => {
     );
   });
 
+  it('shares the consent cookie across the PROD zone, in both apps', () => {
+    for (const app of ['landing', 'subscriptions']) {
+      expect(branchVariables(template, `chocala-web-${app}-production`), app).toContainEqual({
+        Name: 'NEXT_PUBLIC_CONSENT_COOKIE_DOMAIN',
+        Value: 'chocala.cloud',
+      });
+    }
+  });
+
   it('publishes the app ids where deploy-prod.yml reads them', () => {
     for (const app of ['landing', 'subscriptions']) {
       template.hasResourceProperties('AWS::SSM::Parameter', {
@@ -389,6 +408,10 @@ describe('custom domains disabled', () => {
 
   it('creates no domain associations', () => {
     template.resourceCountIs('AWS::Amplify::Domain', 0);
+  });
+
+  it('keeps the consent cookie on each amplifyapp host', () => {
+    expect(JSON.stringify(template.toJSON())).not.toContain('NEXT_PUBLIC_CONSENT_COOKIE_DOMAIN');
   });
 
   it('falls back to the Amplify default URLs', () => {

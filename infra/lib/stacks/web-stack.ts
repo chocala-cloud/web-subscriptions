@@ -166,6 +166,14 @@ export class WebStack extends Stack {
         })
         .mapRoot(this.subscriptions.branch);
       this.subscriptions.domain = `https://${environmentConfig.domain.prefixes.subscriptions}.${environmentConfig.domain.zoneName}`;
+
+      // The consent cookie on the zone: one choice covers the landing and the app
+      for (const app of [this.landing, this.subscriptions]) {
+        app.branch.addEnvironment(
+          'NEXT_PUBLIC_CONSENT_COOKIE_DOMAIN',
+          environmentConfig.domain.zoneName
+        );
+      }
     }
   }
 
