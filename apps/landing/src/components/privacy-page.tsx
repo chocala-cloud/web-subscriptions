@@ -3,10 +3,11 @@ import type { Locale } from '@repo/utils';
 import { BrandLogo } from '@/components/brand-logo';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { getDictionary } from '@/i18n/dictionaries';
-import type { PrivacySection } from '@/i18n/dictionary';
+import type { Dictionary, PrivacySection } from '@/i18n/dictionary';
 import { localePath } from '@/i18n/locale-path';
 import {
-  CLARITY_COOKIES,
+  COOKIES,
+  type CookieKind,
   DATA_CONTROLLER,
   MICROSOFT_PRIVACY_URL,
   PRIVACY_POLICY_UPDATED,
@@ -16,7 +17,7 @@ interface PrivacyPageProps {
   locale: Locale;
 }
 
-function Section({ heading, paragraphs }: PrivacySection) {
+function Section({ heading, paragraphs, items }: PrivacySection) {
   return (
     <VStack as="section" alignItems="start" gap={3}>
       <Heading as="h2" size="lg" color="fg.default">
@@ -27,6 +28,78 @@ function Section({ heading, paragraphs }: PrivacySection) {
           {paragraph}
         </Text>
       ))}
+      {items && (
+        <VStack as="ul" alignItems="start" gap={2} ps={5} listStyleType="disc" color="fg.muted">
+          {items.map((item) => (
+            <Text as="li" key={item}>
+              {item}
+            </Text>
+          ))}
+        </VStack>
+      )}
+    </VStack>
+  );
+}
+
+const cellStyle = {
+  px: 3,
+  py: 2,
+  textAlign: 'start',
+  verticalAlign: 'top',
+  borderBottomWidth: '1px',
+  borderColor: 'border.default',
+} as const;
+
+interface CookieTableProps {
+  kind: CookieKind;
+  texts: Dictionary['privacy']['cookies'];
+}
+
+function CookieTable({ kind, texts }: CookieTableProps) {
+  const headingId = `cookies-${kind}`;
+
+  return (
+    <VStack alignItems="start" gap={2} w="full">
+      <Heading as="h3" id={headingId} size="md" color="fg.default">
+        {texts.tables[kind].heading}
+      </Heading>
+      <Text color="fg.muted">{texts.tables[kind].intro}</Text>
+      {/* Four columns do not fit a phone: the table scrolls, the page does not */}
+      <Box w="full" overflowX="auto">
+        <Box as="table" aria-labelledby={headingId} w="full" fontSize="sm" color="fg.muted">
+          <Box as="thead" color="fg.default">
+            <Box as="tr">
+              {(['name', 'host', 'purpose', 'duration'] as const).map((column) => (
+                <Box asChild key={column} fontWeight="semibold" {...cellStyle}>
+                  <th scope="col">{texts.columns[column]}</th>
+                </Box>
+              ))}
+            </Box>
+          </Box>
+          <Box as="tbody">
+            {COOKIES.filter((cookie) => cookie.kind === kind).map((cookie) => (
+              <Box as="tr" key={cookie.name}>
+                <Box asChild {...cellStyle}>
+                  <th scope="row">
+                    <Text as="code" fontWeight="semibold" color="fg.default" whiteSpace="nowrap">
+                      {cookie.name}
+                    </Text>
+                  </th>
+                </Box>
+                <Box as="td" {...cellStyle}>
+                  {'subdomains' in cookie ? texts.subdomains(cookie.host) : cookie.host}
+                </Box>
+                <Box as="td" minW="200px" {...cellStyle}>
+                  {texts.rows[cookie.name].purpose}
+                </Box>
+                <Box as="td" {...cellStyle}>
+                  {texts.rows[cookie.name].duration}
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      </Box>
     </VStack>
   );
 }
@@ -84,28 +157,22 @@ export function PrivacyPage({ locale }: PrivacyPageProps) {
         <Link href={MICROSOFT_PRIVACY_URL} color="primary.fg" target="_blank" rel="noopener">
           {privacy.microsoftPrivacy}
         </Link>
+        <Section {...privacy.retention} />
 
-        <VStack as="section" alignItems="start" gap={3}>
-          <Heading as="h2" size="lg" color="fg.default">
-            {privacy.cookies.heading}
-          </Heading>
-          <Text color="fg.muted">{privacy.cookies.intro}</Text>
-          <VStack as="ul" alignItems="start" gap={2} listStyleType="none">
-            {CLARITY_COOKIES.map(({ name, party }) => (
-              <Text as="li" key={name} fontSize="sm" color="fg.muted">
-                <Text as="code" fontWeight="semibold" color="fg.default">
-                  {name}
-                </Text>{' '}
-                ({party === 'first' ? privacy.cookies.firstParty : privacy.cookies.thirdParty}):{' '}
-                {privacy.cookies.purposes[name]}
-              </Text>
-            ))}
+        <VStack as="section" alignItems="start" gap={6} w="full">
+          <VStack alignItems="start" gap={3}>
+            <Heading as="h2" size="lg" color="fg.default">
+              {privacy.cookies.heading}
+            </Heading>
+            <Text color="fg.muted">{privacy.cookies.intro}</Text>
           </VStack>
-          <Text color="fg.muted">{privacy.cookies.storage}</Text>
+          <CookieTable kind="necessary" texts={privacy.cookies} />
+          <CookieTable kind="analytics" texts={privacy.cookies} />
         </VStack>
 
         <Section {...privacy.choice} />
         <Section {...privacy.rights} />
+        <Section {...privacy.changes} />
       </VStack>
     </Box>
   );

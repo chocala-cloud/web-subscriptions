@@ -7,6 +7,7 @@ const HOMES = [
     badge: 'En construcción',
     signUp: 'Crear cuenta',
     signIn: 'Iniciar sesión',
+    policy: { name: 'política de privacidad', path: '/privacy' },
     other: { path: '/en', lang: 'en', name: 'English' },
   },
   {
@@ -15,6 +16,7 @@ const HOMES = [
     badge: 'Under construction',
     signUp: 'Sign up',
     signIn: 'Sign in',
+    policy: { name: 'privacy policy', path: '/en/privacy' },
     other: { path: '/', lang: 'es', name: 'Español' },
   },
 ] as const;
@@ -43,6 +45,14 @@ for (const home of HOMES) {
         'href',
         new RegExp(`/api/auth/login\\?screen=signup&${returnTo}$`)
       );
+    });
+
+    test('points to the privacy policy before anyone signs up', async ({ page }) => {
+      await page.goto(home.path);
+
+      await expect(
+        page.getByRole('main').getByRole('link', { name: home.policy.name, exact: true })
+      ).toHaveAttribute('href', home.policy.path);
     });
 
     test('links to the other language with a plain link', async ({ page }) => {

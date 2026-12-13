@@ -12,6 +12,10 @@ export const env = createEnv({
       .string()
       .regex(/^[a-z0-9]+$/)
       .optional(),
+    NEXT_PUBLIC_CONSENT_COOKIE_DOMAIN: z
+      .string()
+      .regex(/^[a-z0-9.-]+$/)
+      .optional(),
   }),
   runtimeEnv: {
     NEXT_PUBLIC_SUBSCRIPTIONS_URL: process.env.NEXT_PUBLIC_SUBSCRIPTIONS_URL,
@@ -20,5 +24,6 @@ export const env = createEnv({
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_SEO_INDEXABLE: process.env.NEXT_PUBLIC_SEO_INDEXABLE,
     NEXT_PUBLIC_CLARITY_PROJECT_ID: process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID,
+    NEXT_PUBLIC_CONSENT_COOKIE_DOMAIN: process.env.NEXT_PUBLIC_CONSENT_COOKIE_DOMAIN,
   },
 });

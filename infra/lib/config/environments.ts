@@ -54,7 +54,7 @@ export type EnvironmentConfig = {
   };
 
   analytics: {
-    // Microsoft Clarity on the landing, behind its consent banner; unset means no Clarity at all
+    // Microsoft Clarity on the landing and the app, behind one consent; unset means no Clarity at all
     clarityProjectId?: string;
   };
 

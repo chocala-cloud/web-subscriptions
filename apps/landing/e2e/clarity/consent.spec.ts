@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 
 // The project id of the clarity build (build:clarity)
 const PROJECT_ID = 'e2eclarity';
@@ -10,6 +10,7 @@ const BANNERS = [
     accept: 'Aceptar',
     reject: 'Rechazar',
     privacy: '/privacy',
+    signIn: 'Iniciar sesión',
   },
   {
     path: '/en',
@@ -17,6 +18,7 @@ const BANNERS = [
     accept: 'Accept',
     reject: 'Reject',
     privacy: '/en/privacy',
+    signIn: 'Sign in',
   },
 ] as const;
 
@@ -44,8 +46,15 @@ const distinctCalls = async (page: Page): Promise<ClarityCall[]> => {
   return [...seen.values()];
 };
 
-const storedChoice = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('avl-consent') ?? 'null')?.choice ?? null);
+const consentCookie = async (context: BrowserContext) =>
+  (await context.cookies()).find(({ name }) => name === 'avl-consent');
+
+const storedChoice = async (page: Page) => {
+  const cookie = await consentCookie(page.context());
+  return cookie ? JSON.parse(decodeURIComponent(cookie.value)).choice : null;
+};
+
+const NINE_MONTHS_IN_SECONDS = 270 * 24 * 60 * 60;
 
 for (const banner of BANNERS) {
   test.describe(`Consent banner on ${banner.path}`, () => {
@@ -60,6 +69,19 @@ for (const banner of BANNERS) {
       const accept = await region.getByRole('button', { name: banner.accept }).boundingBox();
       const reject = await region.getByRole('button', { name: banner.reject }).boundingBox();
       expect(accept?.height).toBe(reject?.height);
+    });
+
+    test('leaves Sign in in sight on a phone, with the banner open', async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(banner.path);
+      const region = page.getByRole('region', { name: banner.label });
+      await expect(region).toBeVisible();
+
+      const regionBox = await region.boundingBox();
+      const signIn = await page.getByRole('link', { name: banner.signIn }).boundingBox();
+      expect((signIn?.y ?? Infinity) + (signIn?.height ?? 0)).toBeLessThanOrEqual(
+        regionBox?.y ?? 0
+      );
     });
   });
 }
@@ -109,6 +131,38 @@ test.describe('Consent', () => {
 
     await expect.poll(() => storedChoice(page)).toBe('denied');
     await expect.poll(() => clarityCalls(page)).toEqual([GRANTED, DENIED]);
+  });
+
+  test('keeps the choice for 270 days in a cookie the app on another port can read', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/');
+    const clickedAt = Date.now() / 1000;
+    await page.getByRole('button', { name: 'Rechazar' }).click();
+    await expect.poll(() => storedChoice(page)).toBe('denied');
+
+    const cookie = await consentCookie(context);
+    // Host-only locally: localhost cookies ignore the port, so the app on :3002 sees it too
+    expect(cookie).toMatchObject({
+      domain: 'localhost',
+      path: '/',
+      sameSite: 'Lax',
+      httpOnly: false,
+      secure: false,
+    });
+    expect(Math.abs((cookie?.expires ?? 0) - clickedAt - NINE_MONTHS_IN_SECONDS)).toBeLessThan(60);
+  });
+
+  test('takes Global Privacy Control as a rejection and does not ask (D6)', async ({ page }) => {
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'globalPrivacyControl', { value: true })
+    );
+    await page.goto('/');
+
+    await expect.poll(() => distinctCalls(page)).toEqual([DENIED]);
+    await expect(page.getByRole('region', { name: 'Preferencias de cookies' })).toHaveCount(0);
+    expect(await storedChoice(page)).toBeNull();
   });
 
   test('asks on the privacy policy too, which links to itself', async ({ page }) => {

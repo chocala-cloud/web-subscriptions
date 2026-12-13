@@ -71,11 +71,12 @@ export default defineConfig({
           timeout: 120_000,
         },
         {
-          // In CI it serves the mock build of `pnpm build:mock` (.next-mock)
+          // In CI it serves the mock build of `pnpm build:mock` (.next-mock), with a fake Clarity id
           command: nextServer(MOCK_PORT),
           env: {
             NEXT_PUBLIC_LANDING_URL: LANDING_URL,
             NEXT_PUBLIC_MOCK_MODE: 'true',
+            NEXT_PUBLIC_CLARITY_PROJECT_ID: 'e2eclarity',
             NEXT_DIST_DIR: '.next-mock',
             MOCK_USER_EMAIL: MOCK_USER.email,
             MOCK_USER_PASSWORD: MOCK_USER.password,

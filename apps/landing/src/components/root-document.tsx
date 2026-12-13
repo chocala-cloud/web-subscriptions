@@ -1,10 +1,9 @@
+import { AnalyticsConsent } from '@repo/analytics';
 import { Flex } from '@repo/ui';
 import type { Locale } from '@repo/utils';
 import type { ReactNode } from 'react';
 import { Providers } from '@/app/providers';
-import { AnalyticsConsent } from '@/components/analytics-consent';
 import { SiteFooter } from '@/components/site-footer';
-import { getDictionary } from '@/i18n/dictionaries';
 import { localePath } from '@/i18n/locale-path';
 import { env } from '@/lib/env';
 
@@ -28,8 +27,9 @@ export function RootDocument({ locale, children }: RootDocumentProps) {
           {clarityProjectId && (
             <AnalyticsConsent
               clarityProjectId={clarityProjectId}
+              cookieDomain={env.NEXT_PUBLIC_CONSENT_COOKIE_DOMAIN}
               privacyHref={localePath(locale, '/privacy')}
-              texts={getDictionary(locale).consent}
+              locale={locale}
             />
           )}
         </Providers>

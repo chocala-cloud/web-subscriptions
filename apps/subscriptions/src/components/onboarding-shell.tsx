@@ -2,6 +2,7 @@ import type { OnboardingStep } from '@repo/core/onboarding';
 import { Box, Card, Flex, Heading, Text, VStack } from '@repo/ui';
 import type { Locale } from '@repo/utils';
 import type { ReactNode } from 'react';
+import { AppFooter } from '@/components/app-footer';
 import { AppHeader } from '@/components/app-header';
 import { OnboardingStepper } from '@/components/onboarding-stepper';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -50,6 +51,7 @@ export function OnboardingShell({
           </VStack>
         </Card>
       </Flex>
+      <AppFooter locale={locale} />
     </Box>
   );
 }

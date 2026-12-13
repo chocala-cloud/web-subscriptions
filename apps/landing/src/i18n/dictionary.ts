@@ -1,8 +1,10 @@
-import type { ClarityCookie } from '@/lib/privacy';
+import type { CookieKind, CookieName } from '@/lib/privacy';
 
 export interface PrivacySection {
   heading: string;
   paragraphs: readonly string[];
+  // A list after the paragraphs
+  items?: readonly string[];
 }
 
 export interface SampleKudo {
@@ -31,21 +33,12 @@ export interface Dictionary {
     features: readonly string[];
     signUp: string;
     signIn: string;
+    // Next to the buttons, before any data is collected: information, not a consent
+    privacyNotice: { lead: string; link: string };
   };
   sampleKudos: readonly SampleKudo[];
-  footer: {
-    privacy: string;
-    cookiePreferences: string;
-  };
-  // The banner is a client component: these reach it as props, never through the dictionary
-  consent: {
-    label: string;
-    message: string;
-    accept: string;
-    reject: string;
-    privacy: string;
-  };
   privacy: {
+    // Equal to ANALYTICS_TEXTS' privacyPolicy, the name the banner and both footers use
     title: string;
     description: string;
     updated: string;
@@ -54,17 +47,20 @@ export interface Dictionary {
       body: (name: string) => string;
       contact: string;
     };
+    // What the site and the app collect, why, and who else handles it
     sections: readonly PrivacySection[];
     microsoftPrivacy: string;
+    retention: PrivacySection;
     cookies: {
       heading: string;
       intro: string;
-      firstParty: string;
-      thirdParty: string;
-      purposes: Record<ClarityCookie, string>;
-      storage: string;
+      tables: Record<CookieKind, { heading: string; intro: string }>;
+      columns: { name: string; host: string; purpose: string; duration: string };
+      subdomains: (host: string) => string;
+      rows: Record<CookieName, { purpose: string; duration: string }>;
     };
     choice: PrivacySection;
     rights: PrivacySection;
+    changes: PrivacySection;
   };
 }

@@ -1,8 +1,26 @@
 import { expect, test } from '@playwright/test';
 
 const POLICIES = [
-  { path: '/privacy', lang: 'es', home: '/', title: 'Política de privacidad', other: 'English' },
-  { path: '/en/privacy', lang: 'en', home: '/en', title: 'Privacy policy', other: 'Español' },
+  {
+    path: '/privacy',
+    lang: 'es',
+    home: '/',
+    title: 'Política de privacidad',
+    other: 'English',
+    app: 'Qué datos tratamos en la app',
+    necessary: 'Necesarias',
+    analytics: 'De medición',
+  },
+  {
+    path: '/en/privacy',
+    lang: 'en',
+    home: '/en',
+    title: 'Privacy policy',
+    other: 'Español',
+    app: 'What we collect in the app',
+    necessary: 'Necessary',
+    analytics: 'Measurement',
+  },
 ] as const;
 
 for (const policy of POLICIES) {
@@ -16,15 +34,26 @@ for (const policy of POLICIES) {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(policy.title);
     });
 
-    test('names who to write to and the Clarity cookies', async ({ page }) => {
+    test('names who to write to and covers the app', async ({ page }) => {
       await page.goto(policy.path);
 
       await expect(
         page.getByRole('link', { name: 'anderson.gonzalez@avila-labs.dev' })
       ).toHaveAttribute('href', 'mailto:anderson.gonzalez@avila-labs.dev');
-      for (const cookie of ['_clck', '_clsk', 'MUID']) {
-        await expect(page.getByText(cookie, { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: policy.app })).toBeVisible();
+    });
+
+    test('lists the cookies in two tables, measurement only with Clarity', async ({ page }) => {
+      await page.goto(policy.path);
+
+      const necessary = page.getByRole('table', { name: policy.necessary });
+      for (const cookie of ['__Host-avl-session', '__Host-avl-login', 'avl-consent', 'cognito']) {
+        await expect(necessary.getByRole('rowheader', { name: cookie, exact: true })).toBeVisible();
       }
+      await expect(
+        page.getByRole('table', { name: policy.analytics }).getByRole('rowheader')
+      ).toHaveText(['_clck', '_clsk']);
+      await expect(page.getByText('MUID')).toHaveCount(0);
     });
 
     test('carries its own canonical and links the other language', async ({ page }) => {

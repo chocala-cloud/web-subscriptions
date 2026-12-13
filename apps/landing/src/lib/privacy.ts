@@ -4,19 +4,30 @@ export const DATA_CONTROLLER = {
   email: 'anderson.gonzalez@avila-labs.dev',
 } as const;
 
-export const PRIVACY_POLICY_UPDATED = '2026-12-06';
+export const PRIVACY_POLICY_UPDATED = '2026-12-13';
 
 export const MICROSOFT_PRIVACY_URL = 'https://privacy.microsoft.com/privacystatement';
 
-// As Microsoft lists them, without expiry: learn.microsoft.com/en-us/clarity/setup-and-installation/cookie-list
-export const CLARITY_COOKIES = [
-  { name: '_clck', party: 'first' },
-  { name: '_clsk', party: 'first' },
-  { name: 'CLID', party: 'third' },
-  { name: 'ANONCHK', party: 'third' },
-  { name: 'MR', party: 'third' },
-  { name: 'MUID', party: 'third' },
-  { name: 'SM', party: 'third' },
-] as const;
+export type CookieKind = 'necessary' | 'analytics';
 
-export type ClarityCookie = (typeof CLARITY_COOKIES)[number]['name'];
+// Only what the PROD sites set, checked in each repo and on the live login (AVL-57). Microsoft's
+// own cookies (MUID and the rest) never appear: Clarity syncs them only with ad storage granted
+export const COOKIES = [
+  { name: '__Host-avl-session', host: 'app.chocala.cloud', kind: 'necessary' },
+  { name: '__Host-avl-login', host: 'app.chocala.cloud', kind: 'necessary' },
+  { name: '__Host-avl-locale', host: 'app.chocala.cloud', kind: 'necessary' },
+  { name: 'avl-consent', host: 'chocala.cloud', kind: 'necessary', subdomains: true },
+  { name: 'cognito', host: 'auth.chocala.cloud', kind: 'necessary' },
+  { name: 'XSRF-TOKEN', host: 'auth.chocala.cloud', kind: 'necessary' },
+  { name: 'page-data', host: 'auth.chocala.cloud', kind: 'necessary' },
+  { name: 'lang', host: 'auth.chocala.cloud', kind: 'necessary' },
+  { name: '_clck', host: 'chocala.cloud', kind: 'analytics', subdomains: true },
+  { name: '_clsk', host: 'chocala.cloud', kind: 'analytics', subdomains: true },
+] as const satisfies readonly {
+  name: string;
+  host: string;
+  kind: CookieKind;
+  subdomains?: boolean;
+}[];
+
+export type CookieName = (typeof COOKIES)[number]['name'];

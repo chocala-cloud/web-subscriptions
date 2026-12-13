@@ -11,20 +11,17 @@ const sources = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
 const clientComponents = sources.filter(({ code }) => /^['"]use client['"];/.test(code));
 
 describe('architecture: analytics', () => {
-  it('reaches Clarity only through lib/clarity.ts', () => {
-    expect(
-      sources.filter(({ code }) => code.includes("from '@microsoft/clarity'")).map((s) => s.file)
-    ).toEqual(['lib/clarity.ts']);
-  });
-
-  it('mounts the consent banner once, in the document every page shares', () => {
+  it('mounts the shared consent banner once, in the document every page shares', () => {
     expect(
       sources.filter(({ code }) => code.includes('<AnalyticsConsent')).map((s) => s.file)
     ).toEqual(['components/root-document.tsx']);
+    expect(sources.find(({ file }) => file === 'components/root-document.tsx')?.code).toContain(
+      "import { AnalyticsConsent } from '@repo/analytics';"
+    );
   });
 
   it('hands client components their texts and settings as props, never env or dictionaries', () => {
-    expect(clientComponents.map(({ file }) => file)).toContain('components/analytics-consent.tsx');
+    expect(clientComponents.length).toBeGreaterThan(0);
     for (const { file, code } of clientComponents) {
       expect(code, file).not.toMatch(/from '@\/(lib\/env|i18n\/dictionaries)'/);
     }
