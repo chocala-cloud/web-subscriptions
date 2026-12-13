@@ -1,19 +1,16 @@
 import { requireOnboardingStep } from '@/adapter/inbound/next/require-access';
 import { resolveLocale } from '@/adapter/inbound/next/resolve-locale';
-import { listCountries } from '@/adapter/inbound/ui/countries';
-import { type Currency, OrganizationForm } from '@/adapter/inbound/ui/organization-form';
+import { OrganizationForm } from '@/adapter/inbound/ui/organization-form';
+import { listTimeZones } from '@/adapter/inbound/ui/time-zones';
 import { OnboardingShell } from '@/components/onboarding-shell';
+import { getServerUseCases } from '@/composition/server';
 import { getDictionary } from '@/i18n/dictionaries';
-
-function listCurrencies(locale: string): Currency[] {
-  const names = new Intl.DisplayNames([locale], { type: 'currency' });
-  return Intl.supportedValuesOf('currency').map((code) => ({ code, name: names.of(code) ?? code }));
-}
 
 export default async function OnboardingOrganizationPage() {
   await requireOnboardingStep('organization');
   const locale = await resolveLocale();
   const { organization } = getDictionary(locale);
+  const { categories, values, freePlan } = await (await getServerUseCases()).loadCatalog.handle();
 
   return (
     <OnboardingShell
@@ -23,8 +20,10 @@ export default async function OnboardingOrganizationPage() {
       description={organization.description}
     >
       <OrganizationForm
-        countries={listCountries(locale)}
-        currencies={listCurrencies(locale)}
+        categories={categories}
+        values={values}
+        freePlan={freePlan}
+        timeZones={listTimeZones()}
         texts={organization.form}
       />
     </OnboardingShell>

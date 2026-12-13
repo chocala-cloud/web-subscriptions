@@ -12,11 +12,17 @@ describe('BffPersonLookupClient', () => {
   it('finds the person of the session', async () => {
     const fetchMock = stubFetch(json(200, { personId: 'p-1', firstName: 'Ada' }));
 
-    await expect(client().findMe()).resolves.toBe('found');
+    await expect(client().findMe()).resolves.toEqual({ firstName: 'Ada' });
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.test/v1/people/me',
       expect.objectContaining({ headers: { cookie: 'avl-session=s-1' } })
     );
+  });
+
+  it('fails on a person body it cannot read', async () => {
+    stubFetch(json(200, { personId: 'p-1' }));
+
+    await expect(client().findMe()).rejects.toMatchObject({ statusCode: 502 });
   });
 
   it('reads the person function 404 as a session without a person', async () => {

@@ -1,6 +1,8 @@
+export { CALLING_CODES } from './domain/model/calling-code';
 export { COUNTRY_CODES, type CountryCode } from './domain/model/country';
 export type { IdentityProfile } from './domain/model/identity-profile';
-export type { PersonDetails } from './domain/model/person-details';
+export type { PersonDetails, PhoneNumber } from './domain/model/person-details';
+export type { PersonSummary } from './domain/model/person-summary';
 export type {
   CreatePersonOutputValue,
   CreatePersonPort,

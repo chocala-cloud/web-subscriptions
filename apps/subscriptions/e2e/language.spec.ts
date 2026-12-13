@@ -26,12 +26,19 @@ test.describe('Language from the browser', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tus datos');
     await expect(page.getByText('Paso 1 de 2')).toBeVisible();
     await page.getByLabel('Nombre').fill('Ada');
+    await page.getByLabel('Teléfono').fill('612345678');
     await page.getByLabel('Nacionalidad').selectOption('GB');
     await page.getByRole('button', { name: 'Continuar' }).click();
 
     await expect(page.getByText('No pudimos guardar tus datos')).toBeVisible();
     expect(bodies).toEqual([
-      { firstName: 'Ada', email: 'ada@example.com', nationality: 'GB', locale: 'es' },
+      {
+        firstName: 'Ada',
+        email: 'ada@example.com',
+        nationality: 'GB',
+        locale: 'es',
+        phones: [{ prefix: '+34', number: '612345678', type: 'MOBILE' }],
+      },
     ]);
   });
 
@@ -42,6 +49,7 @@ test.describe('Language from the browser', () => {
     await page.getByRole('button', { name: 'Continuar' }).click();
 
     await expect(page.getByText('Ingresa tu nombre')).toBeVisible();
+    await expect(page.getByText('Ingresa tu número de teléfono')).toBeVisible();
     await expect(page.getByText('Elige tu nacionalidad')).toBeVisible();
   });
 });

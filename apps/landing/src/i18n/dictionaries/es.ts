@@ -69,7 +69,8 @@ export const es: Dictionary = {
         paragraphs: ['Para usar la app necesitas una cuenta. Con ella tratamos:'],
         items: [
           'Tu cuenta: tu email. La contraseña y, si lo activas, el segundo factor de autenticación los guarda Amazon Cognito; nosotros no los vemos.',
-          'Tus datos personales: nombre, apellido (opcional), email, nacionalidad e idioma, que nos das al empezar.',
+          'Tus datos personales: nombre, apellido (opcional), email, teléfono móvil, nacionalidad e idioma, que nos das al empezar.',
+          'Tu organización: su nombre, su dirección web, el tipo de grupo con los detalles que quieras agregar y su zona horaria.',
           'Tu sesión: identificadores internos y una copia cifrada del token que la renueva. No guarda tu email ni tu dirección IP.',
           'Registros técnicos: la app anota la dirección IP, la hora y el resultado de cada petición a su API.',
           'Los emails que te enviamos, desde no-reply@chocala.cloud: solo para confirmar tu cuenta y para recuperarla si lo pides.',
@@ -79,7 +80,7 @@ export const es: Dictionary = {
       {
         heading: 'Para qué y con qué base',
         paragraphs: [
-          'Usamos tu cuenta, tus datos personales y tu sesión para darte el servicio que pides al registrarte. La base es la ejecución de ese contrato (artículo 6.1.b del RGPD).',
+          'Usamos tu cuenta, tus datos personales, tu organización y tu sesión para darte el servicio que pides al registrarte. La base es la ejecución de ese contrato (artículo 6.1.b del RGPD).',
           'Los registros técnicos sirven para mantener la app segura y funcionando. La base es nuestro interés legítimo en ello (artículo 6.1.f).',
           'La medición con cookies se basa en tu consentimiento (artículo 6.1.a), que puedes retirar cuando quieras. Retirarlo no afecta a lo recogido antes.',
           'La medición sin cookies, que no permite seguirte de una página a otra, se basa en nuestro interés legítimo en saber cómo se usan el sitio y la app.',

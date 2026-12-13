@@ -1,17 +1,19 @@
-import type { OnboardingStep } from '@repo/core/onboarding';
 import { Box, Grid, HStack, Text, VStack } from '@repo/ui';
-import type { Dictionary } from '@/i18n/dictionary';
+import { LineIcon } from '@/components/line-icon';
+import type { Dictionary, FormStep } from '@/i18n/dictionary';
 
-const STEPS: readonly OnboardingStep[] = ['person', 'organization'];
+const STEPS: readonly FormStep[] = ['person', 'organization'];
 
 export interface OnboardingStepperProps {
-  step: OnboardingStep;
+  // 'done': every step filled and ticked, under "All set"
+  step: FormStep | 'done';
   texts: Dictionary['stepper'];
 }
 
 export function OnboardingStepper({ step, texts }: OnboardingStepperProps) {
-  const current = STEPS.indexOf(step) + 1;
-  const caption = texts.caption(current, STEPS.length);
+  const current = step === 'done' ? STEPS.length + 1 : STEPS.indexOf(step) + 1;
+  const reached = Math.min(current, STEPS.length);
+  const caption = step === 'done' ? texts.done : texts.caption(current, STEPS.length);
 
   return (
     <VStack
@@ -19,7 +21,7 @@ export function OnboardingStepper({ step, texts }: OnboardingStepperProps) {
       aria-label={texts.label}
       aria-valuemin={0}
       aria-valuemax={STEPS.length}
-      aria-valuenow={current}
+      aria-valuenow={reached}
       aria-valuetext={caption}
       alignItems="stretch"
       gap="10px"
@@ -29,37 +31,25 @@ export function OnboardingStepper({ step, texts }: OnboardingStepperProps) {
       </Text>
       <Grid templateColumns={`repeat(${STEPS.length}, minmax(0, 1fr))`} gap={2}>
         {STEPS.map((item, index) => {
-          const label = texts.steps[item];
           const position = index + 1;
           const isReached = position <= current;
-          const isDone = position < current;
           return (
             <VStack key={item} alignItems="stretch" gap={2}>
-              <Box h="6px" borderRadius="full" bg={isReached ? 'primary.solid' : 'primary.muted'} />
+              <Box
+                h="6px"
+                borderRadius="full"
+                bg={isReached ? 'primary.solid' : 'primary.subtle'}
+              />
               <HStack
                 gap="6px"
                 fontSize="sm"
                 color={isReached ? 'fg.default' : 'fg.muted'}
                 fontWeight={position === current ? 'semibold' : 'normal'}
               >
-                {isDone && (
-                  <Box as="span" color="primary.solid" display="inline-flex" aria-hidden>
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  </Box>
+                {position < current && (
+                  <LineIcon name="check" strokeWidth={2.5} color="primary.solid" />
                 )}
-                <span>{label}</span>
+                <span>{texts.steps[item]}</span>
               </HStack>
             </VStack>
           );

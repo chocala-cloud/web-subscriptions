@@ -8,6 +8,7 @@ describe('seedMockUser', () => {
       personId: 'mock-person',
       email: 'ada@example.com',
       person: null,
+      organizations: [],
     });
   });
 

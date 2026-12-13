@@ -1,3 +1,4 @@
+import type { MyOrganizationsClient } from '../../../organizations/domain/port/outbound/my-organizations-client';
 import type {
   ResolveAccessOutputValue,
   ResolveAccessPort,
@@ -5,7 +6,10 @@ import type {
 import type { PersonLookupClient } from '../port/outbound/person-lookup-client';
 
 export class ResolveAccessUseCase implements ResolveAccessPort {
-  constructor(private readonly personLookupClient: PersonLookupClient) {}
+  constructor(
+    private readonly personLookupClient: PersonLookupClient,
+    private readonly myOrganizationsClient: MyOrganizationsClient
+  ) {}
 
   // ADR-013: the next step is derived from the data, never stored
   async handle(): Promise<ResolveAccessOutputValue> {
@@ -16,7 +20,14 @@ export class ResolveAccessUseCase implements ResolveAccessPort {
     if (person === 'missing') {
       return { step: 'person' };
     }
-    // No organization API yet: every person still has an organization to create
-    return { step: 'organization' };
+    const organizations = await this.myOrganizationsClient.findMine();
+    if (organizations === 'unauthenticated') {
+      return { step: 'login' };
+    }
+    // Several only once invitations exist: until a selector does, the first one
+    const [organization] = organizations;
+    return organization === undefined
+      ? { step: 'organization', person }
+      : { step: 'done', person, organization };
   }
 }

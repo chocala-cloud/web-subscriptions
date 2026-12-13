@@ -4,7 +4,9 @@
   "private": true,
   "description": "The web's hexagon: domain model, ports and use cases per module (no Next, React or I/O)",
   "exports": {
-    "./onboarding": "./src/onboarding/index.ts"
+    "./catalog": "./src/catalog/index.ts",
+    "./onboarding": "./src/onboarding/index.ts",
+    "./organizations": "./src/organizations/index.ts"
   },
   "scripts": {
     "lint": "biome check .",

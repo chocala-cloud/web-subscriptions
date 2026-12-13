@@ -1,16 +1,22 @@
 import 'server-only';
+import { type CatalogClient, LoadCatalogUseCase } from '@repo/core/catalog';
 import {
   type IdentityClient,
   type PersonLookupClient,
   PrefillPersonUseCase,
   ResolveAccessUseCase,
 } from '@repo/core/onboarding';
+import type { MyOrganizationsClient } from '@repo/core/organizations';
 import { headers } from 'next/headers';
 import { cache } from 'react';
+import { BffCatalogClient } from '@/adapter/outbound/bff/bff-catalog-client';
 import { BffIdentityClient } from '@/adapter/outbound/bff/bff-identity-client';
+import { BffMyOrganizationsClient } from '@/adapter/outbound/bff/bff-my-organizations-client';
 import { BffPersonLookupClient } from '@/adapter/outbound/bff/bff-person-lookup-client';
+import { MockCatalogClient } from '@/adapter/outbound/mock/catalog/mock-catalog-client';
 import { MockIdentityClient } from '@/adapter/outbound/mock/onboarding/mock-identity-client';
 import { MockPersonLookupClient } from '@/adapter/outbound/mock/onboarding/mock-person-lookup-client';
+import { MockMyOrganizationsClient } from '@/adapter/outbound/mock/organizations/mock-my-organizations-client';
 import { findMockUser } from '@/adapter/outbound/mock/session/mock-session';
 import type { MockUser } from '@/adapter/outbound/mock/store/mock-store';
 import {
@@ -23,6 +29,8 @@ import { env } from '@/config/env';
 interface ServerClients {
   personLookup: PersonLookupClient;
   identity: IdentityClient;
+  myOrganizations: MyOrganizationsClient;
+  catalog: CatalogClient;
 }
 
 function bffServerClients(
@@ -33,6 +41,8 @@ function bffServerClients(
   return {
     personLookup: new BffPersonLookupClient(baseUrl, cookieHeader, originVerify),
     identity: new BffIdentityClient(baseUrl, cookieHeader, originVerify),
+    myOrganizations: new BffMyOrganizationsClient(baseUrl, cookieHeader, originVerify),
+    catalog: new BffCatalogClient(baseUrl, cookieHeader, originVerify),
   };
 }
 
@@ -40,6 +50,8 @@ function mockServerClients(user: MockUser | null): ServerClients {
   return {
     personLookup: new MockPersonLookupClient(user),
     identity: new MockIdentityClient(user),
+    myOrganizations: new MockMyOrganizationsClient(user),
+    catalog: new MockCatalogClient(),
   };
 }
 
@@ -57,7 +69,8 @@ export const getServerUseCases = cache(async () => {
       );
 
   return {
-    resolveAccess: new ResolveAccessUseCase(clients.personLookup),
+    resolveAccess: new ResolveAccessUseCase(clients.personLookup, clients.myOrganizations),
     prefillPerson: new PrefillPersonUseCase(clients.identity),
+    loadCatalog: new LoadCatalogUseCase(clients.catalog),
   };
 });

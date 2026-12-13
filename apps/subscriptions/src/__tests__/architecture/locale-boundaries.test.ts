@@ -32,7 +32,7 @@ describe('architecture: the language is resolved on the server', () => {
   });
 
   it('lets no page or component pick a language of its own', () => {
-    const fixed = /(getDictionary|listCountries|listCurrencies)\(\s*['"]|lang=["']/;
+    const fixed = /(getDictionary|listCountries|listPhonePrefixes)\(\s*['"]|lang=["']/;
     const offenders = sources.filter(
       (file) => /^(app|components|adapter\/inbound\/ui)\//.test(file) && fixed.test(read(file))
     );
