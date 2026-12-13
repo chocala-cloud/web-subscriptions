@@ -30,7 +30,8 @@ async function signIn(page: Page) {
   await page.getByLabel('Email').fill(MOCK_USER.email);
   await page.getByLabel('Password').fill(MOCK_USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL('/onboarding/person');
+  // next dev compiles the sign-in and both redirects on first use, for every test at once
+  await expect(page).toHaveURL('/onboarding/person', { timeout: 20_000 });
 }
 
 test.describe('Clarity in the app', () => {

@@ -73,7 +73,7 @@ should answer `302` to `https://auth.dev.chocala.cloud/oauth2/authorize?...` wit
 | `domain.enabled` | `true` | Custom domains (below) |
 | `basicAuth.enabled` | DEV `true`, PROD `false` | Username/password on both apps' branches, read at deploy time from the String parameters `/avila-labs/<env-slug>/web-subscriptions/basic-auth/username` and `…/password` |
 | `seo.indexable` | DEV `false`, PROD `true` | Sets `NEXT_PUBLIC_SEO_INDEXABLE` on the landing's branch: `robots.txt` allows crawling and the pages drop `noindex`. Off, the landing stays out of search engines. The branch also gets `NEXT_PUBLIC_SITE_URL` (the landing's URL), which canonical, `hreflang`, sitemap and Open Graph use |
-| `analytics.clarityProjectId` | DEV unset, PROD `zox0zz3ddt` | Sets `NEXT_PUBLIC_CLARITY_PROJECT_ID` on the landing's branch: the landing loads Microsoft Clarity, its consent banner and the _Cookie preferences_ link. Unset, none of them. Public (it is in Clarity's script URL), so it lives here and not in Parameter Store. Inlined at build: deploy, then rebuild the branch |
+| `analytics.clarityProjectId` | DEV unset, PROD `zox0zz3ddt` | Sets `NEXT_PUBLIC_CLARITY_PROJECT_ID` on both branches: the landing and the app load Microsoft Clarity, the consent banner and the _Cookie preferences_ link. One project, so a visit is one journey from the landing into the app. Unset, none of them. Public (it is in Clarity's script URL), so it lives here and not in Parameter Store. Inlined at build: deploy, then rebuild both branches |
 | `mockMode` | DEV `false`, PROD unset | Sets `NEXT_PUBLIC_MOCK_MODE` on both branches; `true` turns the apps into the local mock (no `/api/*`, `/mock/login`), so it stays off in Amplify. Inlined at build: change it in `environments.ts`, deploy, then rebuild the branch (a value edited in the Amplify console is overwritten by the next `cdk deploy`) |
 
 ### Contract with other repos (SSM Parameter Store)
@@ -103,7 +103,10 @@ Naming: SSM parameters `/avila-labs/<env-slug>/<producer-repo>/<service-or-area>
 - Controlled by `domain.enabled` per environment in `environments.ts` (on in both). While off,
   apps use their Amplify URLs (`https://<branch>.<appId>.amplifyapp.com`) everywhere.
 - When on, the stack creates one Amplify domain association per app (Amplify-managed certificate) and
-  every URL (`NEXT_PUBLIC_*`, SSM `.../url`) switches to the custom domain.
+  every URL (`NEXT_PUBLIC_*`, SSM `.../url`) switches to the custom domain. Both branches also get
+  `NEXT_PUBLIC_CONSENT_COOKIE_DOMAIN` = the zone, so the consent cookie (`avl-consent`) set on the
+  landing reaches `app.<zone>`. On an amplifyapp host the browser drops a cookie for the zone, and the
+  banner asks on every visit.
 - `domain.landingDefaultHost` (PROD only) sends the landing's `deploy-prod.<appId>.amplifyapp.com`
   to the apex with a 301, so Google never indexes it as a duplicate. It is written out because a
   rule of the App that references its own `defaultDomain` is a circular dependency: update it if the

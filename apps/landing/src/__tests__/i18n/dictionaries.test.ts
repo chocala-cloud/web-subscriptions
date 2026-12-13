@@ -60,6 +60,12 @@ describe('privacy texts', () => {
     }
   });
 
+  it.each(LOCALES)('say a cookie on the zone reaches its subdomains (%s)', (locale) => {
+    expect(getDictionary(locale).privacy.cookies.subdomains('chocala.cloud')).toMatch(
+      /^chocala\.cloud \S+ .*subdominios|^chocala\.cloud and its subdomains$/
+    );
+  });
+
   it.each(LOCALES)('point to the policy next to the sign-up buttons (%s)', (locale) => {
     const { home, privacy } = getDictionary(locale);
 
