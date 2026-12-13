@@ -12,6 +12,12 @@ const personSchema = z.object({
   lastName: z.string().trim().min(1).max(100).optional(),
   email: z.email(),
   nationality: z.enum(COUNTRY_CODES),
+  phone: z
+    .object({
+      prefix: z.string().regex(/^\+[0-9]{1,4}$/),
+      number: z.string().regex(/^[0-9]{4,15}$/),
+    })
+    .optional(),
   locale: z.string().regex(/^[a-z]{2,3}(-([A-Z]{2}|[0-9]{3}))?$/),
 }) satisfies z.ZodType<PersonDetails>;
 

@@ -16,6 +16,6 @@ describe('MockPersonLookupClient', () => {
   it('finds the person of the user', async () => {
     const user = seedMockUser({ email: 'ada@example.com', hasPerson: true });
 
-    await expect(new MockPersonLookupClient(user).findMe()).resolves.toBe('found');
+    await expect(new MockPersonLookupClient(user).findMe()).resolves.toEqual({ firstName: 'Ada' });
   });
 });

@@ -8,6 +8,6 @@ export class MockPersonLookupClient implements PersonLookupClient {
     if (this.user === null) {
       return 'unauthenticated';
     }
-    return this.user.person === null ? 'missing' : 'found';
+    return this.user.person === null ? 'missing' : { firstName: this.user.person.firstName };
   }
 }

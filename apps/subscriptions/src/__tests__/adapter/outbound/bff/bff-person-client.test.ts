@@ -27,6 +27,20 @@ describe('BffPersonClient', () => {
     );
   });
 
+  it('sends the phone as the one mobile in the list CreatePerson takes', async () => {
+    const fetchMock = stubFetch(json(201, {}));
+
+    await new BffPersonClient().create({
+      ...details,
+      phone: { prefix: '+34', number: '612345678' },
+    });
+
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      ...details,
+      phones: [{ prefix: '+34', number: '612345678', type: 'MOBILE' }],
+    });
+  });
+
   it.each([
     [400, 'rejected'],
     [401, 'unauthenticated'],

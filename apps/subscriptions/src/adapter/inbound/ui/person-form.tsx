@@ -1,31 +1,48 @@
 'use client';
 
 import type { CreatePersonOutputValue } from '@repo/core/onboarding';
-import { Alert, Button, Field, Grid, Input, NativeSelect, Text, VStack } from '@repo/ui';
+import { Alert, Button, Field, Grid, HStack, Input, NativeSelect, Text, VStack } from '@repo/ui';
 import { buildLoginPath, type Locale } from '@repo/utils';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { z } from 'zod';
 import { ONBOARDING_ORGANIZATION_PATH, ONBOARDING_PATH } from '@/adapter/inbound/paths';
-import type { Country } from '@/adapter/inbound/ui/countries';
+import { type Country, type PhonePrefix, phonePrefixLabel } from '@/adapter/inbound/ui/countries';
 import { createPersonFormSchema } from '@/adapter/inbound/ui/person-form-schema';
+import {
+  EMAIL_MAX_LENGTH,
+  PERSON_NAME_MAX_LENGTH,
+  PHONE_INPUT_MAX_LENGTH,
+} from '@/adapter/inbound/ui/text-rules';
 import { createPerson } from '@/composition/browser';
 import { publicEnv } from '@/config/public-env';
 import type { PersonFormTexts } from '@/i18n/dictionary';
 
-type FieldName = 'firstName' | 'lastName' | 'email' | 'nationality';
+type FieldName = 'firstName' | 'lastName' | 'email' | 'phoneNumber' | 'nationality';
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 export interface PersonFormProps {
+  // The account's: read-only, unless the prefill could not read it
   defaultEmail: string;
   // Named on the server: Node's and the browser's ICU may name a country differently
   countries: Country[];
+  phonePrefixes: PhonePrefix[];
   // The app's language, stored with the person
   locale: Locale;
   texts: PersonFormTexts;
 }
 
-export function PersonForm({ defaultEmail, countries, locale, texts }: PersonFormProps) {
+// The design's first prefix: Spain
+const DEFAULT_PHONE_COUNTRY = 'ES';
+
+export function PersonForm({
+  defaultEmail,
+  countries,
+  phonePrefixes,
+  locale,
+  texts,
+}: PersonFormProps) {
+  const emailFromAccount = defaultEmail !== '';
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -50,11 +67,15 @@ export function PersonForm({ defaultEmail, countries, locale, texts }: PersonFor
       Object.fromEntries(new FormData(event.currentTarget))
     );
     if (!parsed.success) {
-      const { fieldErrors } = z.flattenError(parsed.error);
+      // Keyed by the form's fields, not by the details the schema turns them into
+      const fieldErrors: Partial<Record<string, string[]>> = z.flattenError(
+        parsed.error
+      ).fieldErrors;
       setErrors({
         firstName: fieldErrors.firstName?.[0],
         lastName: fieldErrors.lastName?.[0],
         email: fieldErrors.email?.[0],
+        phoneNumber: fieldErrors.phoneNumber?.[0] ?? fieldErrors.phonePrefix?.[0],
         nationality: fieldErrors.nationality?.[0],
       });
       return;
@@ -80,18 +101,29 @@ export function PersonForm({ defaultEmail, countries, locale, texts }: PersonFor
             <Field.Label>
               {texts.firstName} <Field.RequiredIndicator />
             </Field.Label>
-            <Input name="firstName" autoComplete="given-name" placeholder="Ana" />
+            <Input
+              name="firstName"
+              maxLength={PERSON_NAME_MAX_LENGTH}
+              autoComplete="given-name"
+              placeholder="Ana"
+            />
             <Field.ErrorText>{errors.firstName}</Field.ErrorText>
           </Field.Root>
 
           <Field.Root disabled={busy} invalid={errors.lastName !== undefined}>
             <Field.Label>{texts.lastName}</Field.Label>
-            <Input name="lastName" autoComplete="family-name" placeholder="García" />
+            <Input
+              name="lastName"
+              maxLength={PERSON_NAME_MAX_LENGTH}
+              autoComplete="family-name"
+              placeholder="García"
+            />
             <Field.ErrorText>{errors.lastName}</Field.ErrorText>
           </Field.Root>
 
           <Field.Root
-            required
+            required={!emailFromAccount}
+            readOnly={emailFromAccount}
             disabled={busy}
             invalid={errors.email !== undefined}
             gridColumn="1 / -1"
@@ -99,12 +131,57 @@ export function PersonForm({ defaultEmail, countries, locale, texts }: PersonFor
             <Field.Label>
               {texts.email} <Field.RequiredIndicator />
             </Field.Label>
-            <Input name="email" type="email" autoComplete="email" defaultValue={defaultEmail} />
+            <Input
+              name="email"
+              type="email"
+              maxLength={EMAIL_MAX_LENGTH}
+              autoComplete="email"
+              defaultValue={defaultEmail}
+              _readOnly={{ bg: 'bg.subtle', color: 'fg.muted', cursor: 'default' }}
+            />
             {errors.email ? (
               <Field.ErrorText>{errors.email}</Field.ErrorText>
             ) : (
-              <Field.HelperText>{texts.emailHelper}</Field.HelperText>
+              emailFromAccount && <Field.HelperText>{texts.emailHelper}</Field.HelperText>
             )}
+          </Field.Root>
+
+          <Field.Root
+            required
+            disabled={busy}
+            invalid={errors.phoneNumber !== undefined}
+            gridColumn="1 / -1"
+          >
+            <Field.Label>
+              {texts.phone} <Field.RequiredIndicator />
+            </Field.Label>
+            <HStack w="full" gap={2} alignItems="start">
+              <NativeSelect.Root w="128px" flexShrink={0}>
+                <NativeSelect.Field
+                  id="phonePrefix"
+                  name="phonePrefix"
+                  aria-label={texts.phonePrefix}
+                  defaultValue={DEFAULT_PHONE_COUNTRY}
+                >
+                  {phonePrefixes.map((country) => (
+                    <option key={country.code} value={country.code} title={country.name}>
+                      {phonePrefixLabel(country)}
+                    </option>
+                  ))}
+                </NativeSelect.Field>
+                <NativeSelect.Indicator />
+              </NativeSelect.Root>
+              <Input
+                name="phoneNumber"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                maxLength={PHONE_INPUT_MAX_LENGTH}
+                placeholder="612 345 678"
+                flex="1"
+              />
+            </HStack>
+            <Field.ErrorText>{errors.phoneNumber}</Field.ErrorText>
           </Field.Root>
 
           <Field.Root

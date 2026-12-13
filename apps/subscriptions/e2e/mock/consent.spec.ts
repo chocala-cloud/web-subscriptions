@@ -92,6 +92,7 @@ test.describe('Clarity in the app', () => {
     await expect(page.getByRole('region', { name: 'Cookie preferences' })).toBeVisible();
 
     await page.getByLabel('First name').fill('Ada');
+    await page.getByLabel('Phone').fill('612345678');
     await page.getByLabel('Nationality').selectOption('GB');
     await page.getByRole('button', { name: 'Continue' }).click();
 

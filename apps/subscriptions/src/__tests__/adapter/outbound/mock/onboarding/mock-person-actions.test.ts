@@ -41,11 +41,21 @@ describe('createMockPerson', () => {
     ['an email that is not one', { ...details, email: 'ada' }],
     ['an unknown country', { ...details, nationality: 'XX' }],
     ['a language that is not a BCP 47 tag', { ...details, locale: 'spanish' }],
+    ['a phone number with spaces', { ...details, phone: { prefix: '+34', number: '612 345' } }],
+    ['a phone prefix without its plus', { ...details, phone: { prefix: '34', number: '612345' } }],
   ])('rejects %s and stores nothing', async (_case, invalid) => {
     const sessionId = signIn();
 
     await expect(createMockPerson(invalid as PersonDetails)).resolves.toBe('rejected');
     expect(getMockStore().find(sessionId)?.person).toBeNull();
+  });
+
+  it('keeps the phone with the person', async () => {
+    const sessionId = signIn();
+    const phone = { prefix: '+34', number: '612345678' };
+
+    await expect(createMockPerson({ ...details, phone })).resolves.toBe('created');
+    expect(getMockStore().find(sessionId)?.person?.phone).toEqual(phone);
   });
 
   it('reads no session cookie as unauthenticated', async () => {

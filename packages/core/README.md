@@ -6,7 +6,9 @@ cannot import Next, React or `fetch`; adapters and wiring live in the app.
 
 | Module | Use cases (inbound ports) | Outbound ports |
 |---|---|---|
-| `onboarding` | `ResolveAccessUseCase` (login / person / organization step from the caller's person, ADR-013), `CreatePersonUseCase`, `PrefillPersonUseCase` | `PersonLookupClient`, `PersonClient`, `IdentityClient` |
+| `onboarding` | `ResolveAccessUseCase` (login / person / organization / done from the caller's person and organizations, ADR-013), `CreatePersonUseCase`, `PrefillPersonUseCase` | `PersonLookupClient`, `PersonClient`, `IdentityClient`, `MyOrganizationsClient` |
+| `organizations` | `CheckSlugUseCase`, `CreateOrganizationUseCase`; the slug rules and the questions each kind asks | `SlugClient`, `OrganizationClient`, `MyOrganizationsClient` |
+| `catalog` | `LoadCatalogUseCase` (categories, values and plans at once), `startingValues` | `CatalogClient` |
 
 Layout per module, as in `cdk-bff-subscriptions` and `cdk-modulith-core`:
 

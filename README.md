@@ -140,13 +140,15 @@ first rollout's order across repositories, the custom domains, the flags in
 
 ## Usage
 
-What a person sees today, from the mock mode on 2026-12-06:
+What a person sees today, from the mock mode (the onboarding on 2026-12-13, the rest on 2026-12-06):
 
 | The landing page, in English at `/en`                    | Signing in (mock mode)                                       |
 | -------------------------------------------------------- | ------------------------------------------------------------ |
 | ![The landing page](.github/readme/landing.png)          | ![The mock sign-in](.github/readme/sign-in-mock.png)         |
 | **Onboarding, step 1: your details**                     | **Onboarding, step 2: your organization**                    |
 | ![The person step](.github/readme/onboarding-person.png) | ![The organization step](.github/readme/onboarding-organization.png) |
+| **You're all set**                                       |                                                              |
+| ![The done screen](.github/readme/onboarding-done.png)   |                                                              |
 
 1. **Landing.** Spanish at `/` and English at `/en`, each page linking to its twin. _Sign up_ and
    _Sign in_ go to the subscriptions app's `/api/auth/login`, where the BFF starts Cognito's managed
@@ -157,9 +159,14 @@ What a person sees today, from the mock mode on 2026-12-06:
    browser's, else Spanish.
 3. **Your details.** The page asks the backend for the person (`GET /v1/people/me`). Without one, it
    shows this form, with the email prefilled from the account, and posts `/api/v1/people` with the
-   person's language.
-4. **Your organization.** The form is visual only until the organization API exists: _Create
-   organization_ does nothing yet.
+   person's phone and language.
+4. **Your organization.** With a person but no organization (`GET /v1/people/me/organizations`), the
+   page loads the catalogue (categories, values and plans) and asks for the name, the web address
+   (proposed from the name and checked as the person types), the kind of group with its optional
+   details, and the time zone. It posts `/api/v1/organizations`.
+5. **You're all set.** The organization just created, and a note that the rest of Chócala is under
+   construction. Nothing leads out of `/onboarding` until the home exists: signing in again lands
+   here too.
 
 ## Tests
 

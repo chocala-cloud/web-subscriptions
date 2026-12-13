@@ -1,8 +1,8 @@
 import 'server-only';
 import type { PersonLookupClient, PersonLookupResult } from '@repo/core/onboarding';
 import type { OriginVerify } from '@/adapter/outbound/secretsmanager/origin-verify-secret';
-import { bffGet, failedWith } from './bff-get';
-import { personNotFoundBodySchema } from './bodies';
+import { bffGet, failedWith, readBody } from './bff-get';
+import { personBodySchema, personNotFoundBodySchema } from './bodies';
 
 const PATH = '/v1/people/me';
 
@@ -16,7 +16,7 @@ export class BffPersonLookupClient implements PersonLookupClient {
   async findMe(): Promise<PersonLookupResult> {
     const response = await bffGet(this.baseUrl, PATH, this.cookieHeader, this.originVerify);
     if (response.ok) {
-      return 'found';
+      return readBody(response, personBodySchema, PATH);
     }
     if (response.status === 401) {
       return 'unauthenticated';

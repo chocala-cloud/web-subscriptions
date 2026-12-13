@@ -63,7 +63,8 @@ export const en: Dictionary = {
         paragraphs: ['To use the app you need an account. With it we handle:'],
         items: [
           'Your account: your email. Your password and, if you turn it on, your second authentication factor are kept by Amazon Cognito; we never see them.',
-          'Your personal details: first name, last name (optional), email, nationality and language, which you give us when you start.',
+          'Your personal details: first name, last name (optional), email, mobile phone, nationality and language, which you give us when you start.',
+          'Your organization: its name, its web address, the kind of group with the details you choose to add, and its time zone.',
           'Your session: internal identifiers and an encrypted copy of the token that renews it. It keeps neither your email nor your IP address.',
           'Technical logs: the app records the IP address, the time and the result of each request to its API.',
           'The emails we send you, from no-reply@chocala.cloud: only to confirm your account and to recover it if you ask.',
@@ -73,7 +74,7 @@ export const en: Dictionary = {
       {
         heading: 'Why, and on what basis',
         paragraphs: [
-          'We use your account, your personal details and your session to give you the service you ask for when you sign up. The basis is performing that contract (article 6.1.b of the GDPR).',
+          'We use your account, your personal details, your organization and your session to give you the service you ask for when you sign up. The basis is performing that contract (article 6.1.b of the GDPR).',
           'Technical logs keep the app secure and running. The basis is our legitimate interest in that (article 6.1.f).',
           'Measuring with cookies relies on your consent (article 6.1.a), which you can withdraw at any time. Withdrawing it does not affect what was collected before.',
           'Measuring without cookies, which cannot follow you from one page to the next, relies on our legitimate interest in knowing how the site and the app are used.',

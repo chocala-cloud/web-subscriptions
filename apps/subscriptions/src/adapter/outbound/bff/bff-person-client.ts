@@ -6,7 +6,7 @@ export class BffPersonClient implements PersonClient {
       const response = await fetch('/api/v1/people', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(details),
+        body: JSON.stringify(toBody(details)),
         cache: 'no-store',
       });
       switch (response.status) {
@@ -23,4 +23,9 @@ export class BffPersonClient implements PersonClient {
       return 'failed';
     }
   }
+}
+
+// CreatePerson takes a list of phones; the onboarding asks for the mobile only
+function toBody({ phone, ...details }: PersonDetails) {
+  return phone === undefined ? details : { ...details, phones: [{ ...phone, type: 'MOBILE' }] };
 }

@@ -1,211 +1,355 @@
 'use client';
 
-import { Box, Button, Field, Grid, Input, NativeSelect, Text, VStack } from '@repo/ui';
-import type { FormEvent, ReactNode } from 'react';
-import type { Country } from '@/adapter/inbound/ui/countries';
-import { INDUSTRIES, type OrganizationFormTexts } from '@/i18n/dictionary';
+import { type Category, type Plan, startingValues, type Value } from '@repo/core/catalog';
+import {
+  type CreateOrganizationOutputValue,
+  isValidSlug,
+  proposeSlug,
+} from '@repo/core/organizations';
+import { Alert, Button, Field, HStack, Input, NativeSelect, Text, VStack } from '@repo/ui';
+import { buildLoginPath } from '@repo/utils';
+import { useRouter } from 'next/navigation';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { z } from 'zod';
+import {
+  ONBOARDING_DONE_PATH,
+  ONBOARDING_PATH,
+  ONBOARDING_PERSON_PATH,
+} from '@/adapter/inbound/paths';
+import { FreePlanLimit } from '@/adapter/inbound/ui/free-plan-limit';
+import { rememberJustCreated } from '@/adapter/inbound/ui/just-created';
+import { KindPicker } from '@/adapter/inbound/ui/kind-picker';
+import {
+  createOrganizationFormSchema,
+  normalizeSlugInput,
+} from '@/adapter/inbound/ui/organization-form-schema';
+import {
+  isSlugRefused,
+  OrganizationSlugField,
+  type SlugCheck,
+} from '@/adapter/inbound/ui/organization-slug-field';
+import { ORGANIZATION_NAME_MAX_LENGTH } from '@/adapter/inbound/ui/text-rules';
+import { detectTimeZone, type TimeZoneOption, withTimeZone } from '@/adapter/inbound/ui/time-zones';
+import { LineIcon } from '@/components/line-icon';
+import { checkSlug, createOrganization } from '@/composition/browser';
+import { publicEnv } from '@/config/public-env';
+import type { OrganizationFormTexts } from '@/i18n/dictionary';
+import { emphasis, fill } from '@/i18n/fill';
 
-export interface Currency {
-  code: string;
-  name: string;
+// Waits for the person to stop typing: the API limits the slug check only by its stage
+const SLUG_CHECK_DELAY_MS = 300;
+
+type FieldName = 'name' | 'slug' | 'kind' | 'timeZone';
+type FieldErrors = Partial<Record<FieldName, string>>;
+
+// The first issue of each kindDetails.<key>, keyed by the question
+function detailErrorsOf(error: z.ZodError): Record<string, string> {
+  const found: Record<string, string> = {};
+  for (const { path, message } of error.issues) {
+    const [field, key] = path;
+    if (field === 'kindDetails' && typeof key === 'string') {
+      found[key] ??= message;
+    }
+  }
+  return found;
 }
 
 export interface OrganizationFormProps {
-  countries: Country[];
-  currencies: Currency[];
+  categories: Category[];
+  values: Value[];
+  freePlan: Plan | null;
+  // Listed and labelled on the server; the browser adds its own zone if the list lacks it
+  timeZones: TimeZoneOption[];
   texts: OrganizationFormTexts;
 }
 
-interface SectionProps {
-  title: string;
-  divided?: boolean;
-  children: ReactNode;
-}
+export function OrganizationForm({
+  categories,
+  values,
+  freePlan,
+  timeZones,
+  texts,
+}: OrganizationFormProps) {
+  const router = useRouter();
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [check, setCheck] = useState<SlugCheck | null>(null);
+  const [category, setCategory] = useState('');
+  const [kind, setKind] = useState('');
+  const [details, setDetails] = useState<Record<string, string>>({});
+  const [timeZone, setTimeZone] = useState('');
+  const [browserZone, setBrowserZone] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [detailErrors, setDetailErrors] = useState<Record<string, string>>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [limitReached, setLimitReached] = useState(false);
 
-function Section({ title, divided = false, children }: SectionProps) {
-  return (
-    <Box
-      as="fieldset"
-      minW={0}
-      borderTopWidth={divided ? '1px' : 0}
-      borderColor="border.default"
-      pt={divided ? 6 : 0}
-    >
-      <Text as="legend" float="left" w="full" mb={4} fontWeight="semibold" color="fg.default">
-        {title}
-      </Text>
-      <Grid
-        clear="both"
-        templateColumns={{ base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }}
-        columnGap={4}
-        rowGap={5}
-      >
-        {children}
-      </Grid>
-    </Box>
+  // After mount: the server cannot know the browser's zone, and the first render must match it
+  useEffect(() => {
+    const zone = detectTimeZone();
+    setBrowserZone(zone);
+    setTimeZone((current) => current || zone);
+  }, []);
+
+  useEffect(() => {
+    if (slug === '') {
+      setCheck(null);
+      return;
+    }
+    if (!isValidSlug(slug)) {
+      setCheck({ slug, result: { status: 'invalid' } });
+      return;
+    }
+    let current = true;
+    setCheck({ slug, result: null });
+    const timer = setTimeout(async () => {
+      const result = await checkSlug.handle(slug);
+      if (current) {
+        setCheck({ slug, result });
+      }
+    }, SLUG_CHECK_DELAY_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [slug]);
+
+  const zones = useMemo(() => withTimeZone(timeZones, browserZone), [timeZones, browserZone]);
+  const offered = useMemo(
+    () => (freePlan && kind ? startingValues(values, category, kind, freePlan.code) : []),
+    [values, category, kind, freePlan]
   );
-}
 
-interface SelectFieldProps {
-  label: string;
-  name: string;
-  placeholder?: string;
-  defaultValue?: string;
-  helperText?: string;
-  options: readonly { value: string; label: string }[];
-}
+  // An error goes as soon as its field changes; the address too when it follows the name
+  function changeName(value: string) {
+    setName(value);
+    if (slugEdited) {
+      setErrors(({ name: _, ...rest }) => rest);
+    } else {
+      setSlug(proposeSlug(value));
+      setErrors(({ name: _, slug: __, ...rest }) => rest);
+    }
+  }
 
-function SelectField({
-  label,
-  name,
-  placeholder,
-  defaultValue = '',
-  helperText,
-  options,
-}: SelectFieldProps) {
-  return (
-    <Field.Root required>
-      <Field.Label>
-        {label} <Field.RequiredIndicator />
-      </Field.Label>
-      <NativeSelect.Root>
-        <NativeSelect.Field name={name} defaultValue={defaultValue} placeholder={placeholder}>
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </NativeSelect.Field>
-        <NativeSelect.Indicator />
-      </NativeSelect.Root>
-      {helperText && <Field.HelperText>{helperText}</Field.HelperText>}
-    </Field.Root>
-  );
-}
+  // Emptied, the address follows the name again
+  function changeSlug(value: string) {
+    const normalized = normalizeSlugInput(value);
+    setSlug(normalized);
+    setSlugEdited(normalized !== '');
+    setErrors(({ slug: _, ...rest }) => rest);
+  }
 
-interface TextFieldProps {
-  label: string;
-  name: string;
-  required?: boolean;
-  placeholder?: string;
-  autoComplete?: string;
-  helperText?: string;
-  wide?: boolean;
-}
+  function pickSuggestion(suggestion: string) {
+    setSlug(suggestion);
+    setSlugEdited(true);
+  }
 
-function TextField({
-  label,
-  name,
-  required = false,
-  placeholder,
-  autoComplete,
-  helperText,
-  wide = false,
-}: TextFieldProps) {
-  return (
-    <Field.Root required={required} gridColumn={wide ? '1 / -1' : undefined}>
-      <Field.Label>
-        {label} {required && <Field.RequiredIndicator />}
-      </Field.Label>
-      <Input name={name} placeholder={placeholder} autoComplete={autoComplete} />
-      {helperText && <Field.HelperText>{helperText}</Field.HelperText>}
-    </Field.Root>
-  );
-}
+  // Another kind asks other questions: their errors go with them
+  function changeKind(code: string) {
+    setKind(code);
+    setDetailErrors({});
+  }
 
-// Visual only: creating the organization is wired with its API
-export function OrganizationForm({ countries, currencies, texts }: OrganizationFormProps) {
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function changeCategory(code: string) {
+    setCategory(code);
+    changeKind(categories.find((item) => item.code === code)?.kinds[0]?.code ?? '');
+    setErrors(({ kind: _, ...rest }) => rest);
+  }
+
+  function changeDetail(key: string, value: string) {
+    setDetails((current) => ({ ...current, [key]: value }));
+    setDetailErrors(({ [key]: _, ...rest }) => rest);
+  }
+
+  function settle(result: CreateOrganizationOutputValue) {
+    switch (result.status) {
+      case 'created':
+        rememberJustCreated(result.organization);
+        router.replace(ONBOARDING_DONE_PATH);
+        return;
+      case 'person-missing':
+        router.replace(ONBOARDING_PERSON_PATH);
+        return;
+      case 'unauthenticated':
+        window.location.assign(
+          buildLoginPath(ONBOARDING_PATH, { mock: publicEnv.NEXT_PUBLIC_MOCK_MODE })
+        );
+        return;
+      case 'limit-reached':
+        setLimitReached(true);
+        break;
+      case 'slug-taken':
+        setCheck({ slug, result: { status: 'taken', suggestions: result.suggestions } });
+        break;
+      case 'slug-invalid':
+        setCheck({ slug, result: { status: 'invalid' } });
+        break;
+      case 'slug-reserved':
+        setCheck({ slug, result: { status: 'reserved' } });
+        break;
+      default:
+        setFailure(texts.failures[result.status]);
+    }
+    setBusy(false);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const parsed = createOrganizationFormSchema(texts, kind).safeParse({
+      name,
+      slug,
+      kind,
+      timeZone,
+      kindDetails: details,
+    });
+    if (!parsed.success) {
+      const { fieldErrors } = z.flattenError(parsed.error);
+      setErrors({
+        name: fieldErrors.name?.[0],
+        slug: fieldErrors.slug?.[0],
+        kind: fieldErrors.kind?.[0],
+        timeZone: fieldErrors.timeZone?.[0],
+      });
+      setDetailErrors(detailErrorsOf(parsed.error));
+      return;
+    }
+    setErrors({});
+    setDetailErrors({});
+    if (isSlugRefused(check, slug)) {
+      return;
+    }
+
+    setFailure(null);
+    setBusy(true);
+    settle(await createOrganization.handle(parsed.data));
+  }
+
+  if (limitReached) {
+    return <FreePlanLimit texts={texts.limit} />;
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate>
       <VStack alignItems="stretch" gap={8}>
-        <VStack alignItems="stretch" gap={6}>
-          <Section title={texts.company}>
-            <TextField
-              label={texts.name}
-              name="name"
-              required
-              placeholder="Acme Iberia S.L."
-              autoComplete="organization"
-              wide
-            />
-            <SelectField
-              label={texts.industry}
-              name="industry"
-              placeholder={texts.industryPlaceholder}
-              options={INDUSTRIES.map((value) => ({ value, label: texts.industries[value] }))}
-            />
-            <SelectField
-              label={texts.currency}
-              name="currency"
-              defaultValue="EUR"
-              helperText={texts.currencyHelper}
-              options={currencies.map(({ code, name }) => ({
-                value: code,
-                label: `${code} · ${name}`,
-              }))}
-            />
-            <TextField
-              label={texts.registrationNumber}
-              name="registrationNumber"
-              required
-              placeholder="B12345678"
-              helperText={texts.registrationNumberHelper}
-            />
-            <TextField
-              label={texts.vatNumber}
-              name="vatNumber"
-              required
-              placeholder="ESB12345678"
-              helperText={texts.vatNumberHelper}
-            />
-          </Section>
+        {failure && <Alert message={failure} />}
 
-          <Section title={texts.address} divided>
-            <TextField
-              label={texts.street}
-              name="street"
-              required
-              placeholder="Carrer de Mallorca 123, 2º 1ª"
-              autoComplete="street-address"
-              wide
+        <VStack alignItems="stretch" gap={7}>
+          <Field.Root required disabled={busy} invalid={errors.name !== undefined}>
+            <Field.Label>
+              {texts.name} <Field.RequiredIndicator />
+            </Field.Label>
+            <Input
+              name="name"
+              value={name}
+              maxLength={ORGANIZATION_NAME_MAX_LENGTH}
+              autoComplete="organization"
+              placeholder={texts.namePlaceholder}
+              onChange={(event) => changeName(event.target.value)}
             />
-            <TextField
-              label={texts.city}
-              name="city"
-              required
-              placeholder="Barcelona"
-              autoComplete="address-level2"
-            />
-            <TextField
-              label={texts.region}
-              name="region"
-              placeholder="Barcelona"
-              autoComplete="address-level1"
-            />
-            <TextField
-              label={texts.postalCode}
-              name="postalCode"
-              required
-              placeholder="08036"
-              autoComplete="postal-code"
-            />
-            <SelectField
-              label={texts.country}
-              name="country"
-              defaultValue="ES"
-              options={countries.map(({ code, name }) => ({ value: code, label: name }))}
-            />
-          </Section>
+            {errors.name ? (
+              <Field.ErrorText>{errors.name}</Field.ErrorText>
+            ) : (
+              <Field.HelperText>{texts.nameHelper}</Field.HelperText>
+            )}
+          </Field.Root>
+
+          <OrganizationSlugField
+            slug={slug}
+            check={check}
+            error={errors.slug}
+            disabled={busy}
+            texts={texts}
+            onChange={changeSlug}
+            onPick={pickSuggestion}
+          />
+
+          <KindPicker
+            categories={categories}
+            values={offered}
+            freePlan={freePlan}
+            category={category}
+            kind={kind}
+            details={details}
+            detailErrors={detailErrors}
+            error={errors.kind}
+            disabled={busy}
+            texts={texts}
+            onCategoryChange={changeCategory}
+            onKindChange={changeKind}
+            onDetailChange={changeDetail}
+          />
+
+          <Field.Root required disabled={busy} invalid={errors.timeZone !== undefined}>
+            <Field.Label>
+              {texts.timeZone} <Field.RequiredIndicator />
+            </Field.Label>
+            <NativeSelect.Root>
+              <NativeSelect.Field
+                name="timeZone"
+                value={timeZone}
+                onChange={(event) => {
+                  setTimeZone(event.target.value);
+                  setErrors(({ timeZone: _, ...rest }) => rest);
+                }}
+              >
+                {timeZone === '' && <option value="" disabled />}
+                {zones.map(({ zone, label }) => (
+                  <option key={zone} value={zone}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+            {errors.timeZone ? (
+              <Field.ErrorText>{errors.timeZone}</Field.ErrorText>
+            ) : (
+              <Field.HelperText>{texts.timeZoneHelper}</Field.HelperText>
+            )}
+          </Field.Root>
         </VStack>
 
+        {freePlan && (
+          <HStack
+            alignItems="start"
+            gap={3}
+            px={4}
+            py="14px"
+            borderRadius="xl"
+            bg="accent.subtle"
+            color="fg.default"
+          >
+            <LineIcon name="info" size={20} color="accent.fg" mt="1px" />
+            <Text fontSize="sm">
+              {emphasis(
+                fill(texts.freePlan, {
+                  people: freePlan.entitlements.maxPeople,
+                  kudos: freePlan.entitlements.kudosCap,
+                })
+              ).map(({ text, strong }) =>
+                strong ? (
+                  <Text as="strong" key={text} fontWeight="bold">
+                    {text}
+                  </Text>
+                ) : (
+                  text
+                )
+              )}
+            </Text>
+          </HStack>
+        )}
+
         <VStack alignItems="stretch" gap={4}>
-          <Button type="submit" size="lg" w="full">
+          <Button type="submit" size="lg" loading={busy} w="full">
             {texts.submit}
           </Button>
+          {busy && (
+            <Text role="status" textAlign="center" fontSize="sm" color="fg.muted">
+              {texts.submitting}
+            </Text>
+          )}
           <Text textAlign="center" fontSize="sm" color="fg.muted">
             {texts.footer}
           </Text>
