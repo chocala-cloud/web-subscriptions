@@ -343,14 +343,13 @@ describe('WebStack (PRODUCTION)', () => {
     );
   });
 
-  it('measures the PROD landing with Clarity, and never the app', () => {
-    expect(branchVariables(template, 'chocala-web-landing-production')).toContainEqual({
-      Name: 'NEXT_PUBLIC_CLARITY_PROJECT_ID',
-      Value: 'zox0zz3ddt',
-    });
-    expect(branchVariables(template, 'chocala-web-subscriptions-production')).not.toContainEqual(
-      expect.objectContaining({ Name: 'NEXT_PUBLIC_CLARITY_PROJECT_ID' })
-    );
+  it('measures the PROD landing and app with one Clarity project', () => {
+    for (const app of ['landing', 'subscriptions']) {
+      expect(branchVariables(template, `chocala-web-${app}-production`), app).toContainEqual({
+        Name: 'NEXT_PUBLIC_CLARITY_PROJECT_ID',
+        Value: 'zox0zz3ddt',
+      });
+    }
   });
 
   it('shares the consent cookie across the PROD zone, in both apps', () => {

@@ -11,6 +11,7 @@ export default defineConfig({
       // Pages, components and composition run only inside Next: the E2E cover them
       include: [
         'src/adapter/outbound/**/*.ts',
+        'src/adapter/inbound/*.ts',
         'src/adapter/inbound/ui/*.ts',
         'src/adapter/inbound/next/*.ts',
         'src/adapter/inbound/mock/*.ts',

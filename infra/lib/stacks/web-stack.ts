@@ -59,11 +59,12 @@ export class WebStack extends Stack {
       .addEnvironment('NEXT_PUBLIC_SUBSCRIPTIONS_URL', subscriptionUrl)
       .addEnvironment('NEXT_PUBLIC_SITE_URL', landingUrl)
       .addEnvironment('NEXT_PUBLIC_SEO_INDEXABLE', String(config.seo.indexable));
-    if (config.analytics.clarityProjectId !== undefined) {
-      this.landing.branch.addEnvironment(
-        'NEXT_PUBLIC_CLARITY_PROJECT_ID',
-        config.analytics.clarityProjectId
-      );
+    // One Clarity project for both apps: one journey from the landing into the app (D5 of AVL-57)
+    const clarityProjectId = config.analytics.clarityProjectId;
+    if (clarityProjectId !== undefined) {
+      for (const app of [this.landing, this.subscriptions]) {
+        app.branch.addEnvironment('NEXT_PUBLIC_CLARITY_PROJECT_ID', clarityProjectId);
+      }
     }
     this.subscriptions.branch
       .addEnvironment('NEXT_PUBLIC_LANDING_URL', landingUrl)

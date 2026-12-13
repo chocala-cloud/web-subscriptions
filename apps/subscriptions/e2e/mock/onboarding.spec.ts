@@ -1,5 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { buildCookieName } from '@repo/utils';
+import { expect, test } from './fixtures';
 import { MOCK_USER } from './mock-user';
 
 const ORGANIZATION_HEADING = 'Your organization';
