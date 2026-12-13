@@ -1,10 +1,11 @@
-import { Box, Button, Flex, Heading, HStack, Stack, Text, VStack } from '@repo/ui';
+import { Box, Button, Flex, Heading, HStack, Link, Stack, Text, VStack } from '@repo/ui';
 import { buildAuthUrls, DEFAULT_LOCALE, type Locale } from '@repo/utils';
 import { BrandLogo } from '@/components/brand-logo';
 import { JsonLd } from '@/components/json-ld';
 import { KudosPreview } from '@/components/kudos-preview';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { getDictionary } from '@/i18n/dictionaries';
+import { localePath } from '@/i18n/locale-path';
 import { env } from '@/lib/env';
 import { homeStructuredData } from '@/lib/structured-data';
 
@@ -82,14 +83,31 @@ export function HomePage({ locale }: HomePageProps) {
             ))}
           </VStack>
 
-          <Stack direction={{ base: 'column', sm: 'row' }} gap={3} w={{ base: 'full', sm: 'auto' }}>
-            <Button asChild colorScheme="primary" size="lg">
-              <a href={auth.signUp}>{home.signUp}</a>
-            </Button>
-            <Button asChild colorScheme="secondary" variant="outline" size="lg">
-              <a href={auth.signIn}>{home.signIn}</a>
-            </Button>
-          </Stack>
+          <VStack alignItems="start" gap={3} w={{ base: 'full', sm: 'auto' }}>
+            <Stack
+              direction={{ base: 'column', sm: 'row' }}
+              gap={3}
+              w={{ base: 'full', sm: 'auto' }}
+            >
+              <Button asChild colorScheme="primary" size="lg">
+                <a href={auth.signUp}>{home.signUp}</a>
+              </Button>
+              <Button asChild colorScheme="secondary" variant="outline" size="lg">
+                <a href={auth.signIn}>{home.signIn}</a>
+              </Button>
+            </Stack>
+            <Text fontSize="xs" color="fg.muted">
+              {home.privacyNotice.lead}{' '}
+              <Link
+                href={localePath(locale, '/privacy')}
+                color="fg.muted"
+                textDecoration="underline"
+              >
+                {home.privacyNotice.link}
+              </Link>
+              .
+            </Text>
+          </VStack>
         </VStack>
 
         <KudosPreview kudos={sampleKudos} />
