@@ -9,6 +9,7 @@ Component library on **Chakra UI v3**, themed from `@repo/design-tokens`.
 | `@repo/ui` | Components, providers, toast helpers, re-exported Chakra primitives | Client module (`'use client'` at the top of `src/index.ts`) - safe to render from Server Components |
 | `@repo/ui/theme` | `theme`, `themeConfig`, tenant helpers | Server-safe (no React) |
 | `@repo/ui/brand` | `BrandIcon` (favicon markup for `next/og`), `BRAND_COLORS` (from the tokens), the mark's SVG paths | Server-safe (no `'use client'`): import it from `icon.tsx` / `opengraph-image.tsx` |
+| `@repo/ui/next` | `StyleRegistry` | Next.js only (`next` is an optional peer): the main entry and Storybook never load it |
 
 ## Brand assets
 
@@ -34,13 +35,20 @@ Inter is self-hosted through `@fontsource/inter` in each app's root layout, so t
 // app/providers.tsx
 'use client';
 import { UIProvider } from '@repo/ui';
+import { StyleRegistry } from '@repo/ui/next';
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  return <UIProvider>{children}</UIProvider>;
+  return (
+    <StyleRegistry>
+      <UIProvider>{children}</UIProvider>
+    </StyleRegistry>
+  );
 }
 ```
 
 `<html suppressHydrationWarning>` is required in the root layout (color mode class is set on `<html>`).
+
+`StyleRegistry` sends Chakra's styles (Emotion) to the `<head>` through Next's `useServerInsertedHTML`. Without it, Emotion renders each `<style>` inline in the `<body>`, beside its component: in production the client moves them to the `<head>` before hydrating, but in `next dev` (Turbopack) it moves them too late, React finds a `<style>` where it expects the color-mode `<script>`, and it throws the server's HTML away with a hydration error on every full page load. That first mismatch also hides any later one in development. It is MUI's App Router pattern: the cache runs in `compat` mode, so the server keeps each rule instead of rendering it, and the tags carry the `data-emotion` names Emotion's client adopts instead of inserting the rules again.
 
 `UIProvider` props:
 

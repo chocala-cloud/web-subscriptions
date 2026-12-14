@@ -1,6 +1,7 @@
 'use client';
 
 import { UIProvider } from '@repo/ui';
+import { StyleRegistry } from '@repo/ui/next';
 import type { ReactNode } from 'react';
 
 interface ProvidersProps {
@@ -8,5 +9,9 @@ interface ProvidersProps {
 }
 
 export function Providers({ children }: ProvidersProps) {
-  return <UIProvider>{children}</UIProvider>;
+  return (
+    <StyleRegistry>
+      <UIProvider>{children}</UIProvider>
+    </StyleRegistry>
+  );
 }
